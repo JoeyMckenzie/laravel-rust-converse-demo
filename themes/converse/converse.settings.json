@@ -1,0 +1,14 @@
+{
+  "name": "converse",
+  "like": "neutral",
+  "mode": "both",
+  "settings": [
+    {
+      "thing": "padding-block",
+      "value": "var(--spacing-2)",
+      "source": "property",
+      "on": "chat-message-bubble"
+    }
+  ],
+  "lifted": []
+}
