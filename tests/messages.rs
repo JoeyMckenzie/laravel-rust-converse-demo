@@ -71,6 +71,14 @@ async fn a_message_needs_text_or_a_file_and_outsiders_cannot_post(app: Applicati
 
     assert_eq!(channel.messages().count().await?, 0);
 
+    app.post(&url)
+        .acting_as(&user)
+        .form([("body", "Just text, no files")])
+        .await
+        .assert_valid(&["body", "files"]);
+
+    assert_eq!(channel.messages().count().await?, 1);
+
     Ok(())
 }
 

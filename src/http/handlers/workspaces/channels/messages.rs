@@ -12,6 +12,7 @@ use crate::models::{Channel, Message, User, Workspace, WorkspacePolicy};
 pub struct NewMessage {
     #[validate(required_without(files), max_length(4000))]
     body: Option<String>,
+    #[serde(default)]
     #[validate(max_items(5), file, max_kilobytes(10_240))]
     files: Vec<UploadedFile>,
 }
