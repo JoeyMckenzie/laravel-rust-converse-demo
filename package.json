@@ -9,6 +9,7 @@
         "build": "vp build",
         "build:ssr": "vp build && vp build --ssr",
         "ssr": "node bootstrap/ssr/app.js",
+        "test:e2e": "playwright test",
         "types:check": "tsc --noEmit",
         "check": "vp check",
         "check:fix": "vp check --fix"
@@ -30,6 +31,7 @@
     },
     "devDependencies": {
         "@astryxdesign/cli": "^0.7.17",
+        "@playwright/test": "^1.65.2",
         "@stylexjs/unplugin": "^0.19.2",
         "@types/node": "^22.13.5",
         "@vgpu/wgsl": "^0.6.0",

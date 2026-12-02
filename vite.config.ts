@@ -7,7 +7,15 @@ import { defineConfig, lazyPlugins } from 'vite-plus';
 
 export default defineConfig({
     lint: {
-        ignorePatterns: ['public/**', 'bootstrap/ssr/**', 'storage/**', 'target/**', 'astryx-themes.ts'],
+        ignorePatterns: [
+            'public/**',
+            'bootstrap/ssr/**',
+            'storage/**',
+            'target/**',
+            'test-results/**',
+            'playwright-report/**',
+            'astryx-themes.ts',
+        ],
         options: { denyWarnings: true, typeAware: true, typeCheck: true },
     },
     fmt: {

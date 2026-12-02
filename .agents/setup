@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Prepares an Amp orb: Postgres 18, Redis, RustFS, Mailpit, Rust, Node dependencies, and a built, migrated app.
+# Prepares an Amp orb: Postgres 18, Redis, RustFS, Mailpit, Rust, Node dependencies, Playwright's Chromium, and a built, migrated app.
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -118,6 +118,8 @@ install_node_dependencies() {
 		npm ci --no-audit --no-fund
 	fi
 	npm run --silent build
+	# Chromium for the Playwright suite in e2e/; a no-op once it's downloaded...
+	npx playwright install chromium
 }
 
 prepare_app() {

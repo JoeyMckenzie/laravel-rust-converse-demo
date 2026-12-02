@@ -24,12 +24,16 @@ pub fn configure() -> ApplicationBuilder {
         .with_auth(|auth, _| {
             auth.session::<model::Users<User>>();
         })
-        .with_routing(|routing, _| {
+        .with_routing(|routing, config| {
             routing
                 .web(routes::web::routes)
                 .api(routes::api::routes)
                 .channels(routes::channels::routes)
                 .health("/up");
+
+            if config.app.env.as_str() == "e2e" {
+                routing.web(routes::e2e::routes);
+            }
         })
         .with_middleware(|middleware, config| {
             let proxies = &config.section::<TrustedProxies>().addresses;

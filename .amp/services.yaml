@@ -14,8 +14,9 @@ services:
     scheduler:
         command: cargo run --quiet -- schedule:work
     mailpit:
-        # Catches every email the app sends over SMTP on 127.0.0.1:1025...
-        command: mailpit --smtp 127.0.0.1:1025 --listen 127.0.0.1:"$PORT"
+        # Catches every email the app sends over SMTP on 127.0.0.1:1025. The UI and API stay on 8025, where e2e tests read mail...
+        command: mailpit --smtp 127.0.0.1:1025 --listen 127.0.0.1:8025
+        port: 8025
         health: /livez
         portal:
             url: /
