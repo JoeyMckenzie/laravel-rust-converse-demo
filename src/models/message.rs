@@ -1,13 +1,16 @@
 use laravel::model::{BelongsTo, Faker, HasMany, IntoCreate, create, factory, model};
+use laravel::search::Searchable;
 use laravel::time::Timestamp;
 
 use crate::models::{Attachment, Channel, User};
 
-#[model]
+#[model(searchable)]
 pub struct Message {
     pub id: i64,
+    #[search(filterable)]
     pub channel_id: i64,
     pub user_id: i64,
+    #[search(full_text)]
     pub body: String,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
@@ -40,6 +43,8 @@ impl Message {
         handles
     }
 }
+
+impl Searchable for Message {}
 
 #[factory(Message)]
 pub struct MessageFactory;

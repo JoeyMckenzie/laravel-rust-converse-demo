@@ -1,9 +1,11 @@
+import { Banner } from '@astryxdesign/core/Banner';
+import { Button } from '@astryxdesign/core/Button';
 import { ChatLayout, ChatMessage, ChatMessageBubble, ChatMessageList } from '@astryxdesign/core/Chat';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { Heading } from '@astryxdesign/core/Heading';
 import { Text } from '@astryxdesign/core/Text';
-import { spacingVars } from '@astryxdesign/core/theme/tokens.stylex';
-import { usePage } from '@inertiajs/react';
+import { colorVars, spacingVars } from '@astryxdesign/core/theme/tokens.stylex';
+import { InfiniteScroll, usePage } from '@inertiajs/react';
 import { useEcho } from '@laravel/echo-react';
 import * as stylex from '@stylexjs/stylex';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
@@ -13,7 +15,7 @@ import { MessageComposer } from '@/components/message-composer';
 import { MemberAvatar } from '@/components/presence';
 import { WorkspaceLayout } from '@/layouts/workspace-layout';
 import type { SharedUser } from '@/types/global';
-import type { Channel, Message, UnreadCounts, Workspace } from '@/types/models';
+import type { Channel, Message, ScrollPage, UnreadCounts, Workspace } from '@/types/models';
 import { workspaces } from '@/routes';
 
 interface Props {
@@ -21,7 +23,12 @@ interface Props {
     channels: Channel[];
     unread: UnreadCounts;
     channel: Channel;
-    messages: Message[];
+    /** Newest first; the page shows them oldest first. */
+    messages: ScrollPage<Message>;
+    /** A message opened from search, to outline. The page opens with it near the bottom. */
+    highlight: number | null;
+    /** Whether the page starts at `highlight` in older history instead of at the newest message. */
+    history: boolean;
 }
 
 const time = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
@@ -29,6 +36,12 @@ const time = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle
 const styles = stylex.create({
     name: { display: 'block', paddingBlockEnd: spacingVars['--spacing-3'] },
     sentAt: { display: 'block', paddingBlockStart: spacingVars['--spacing-2'] },
+    highlight: {
+        outlineColor: colorVars['--color-accent'],
+        outlineOffset: 2,
+        outlineStyle: 'solid',
+        outlineWidth: 2,
+    },
 });
 
 // The bubble's name and metadata slots sit flush against it; a little air keeps them readable.
@@ -123,16 +136,17 @@ function typingText(typists: Typist[]) {
     return 'Several people are typing…';
 }
 
-const Show = ({ workspace, channels, channel, messages: loaded, unread }: Props) => {
+const Show = ({ workspace, channels, channel, messages: pages, unread, highlight, history }: Props) => {
     const user = usePage().props.auth.user;
     const me = user?.id;
     const { incoming, typists, announceTyping } = useLiveChannel(channel, user);
+    const loaded = pages.data.toReversed();
     const newest = loaded.at(-1)?.id ?? 0;
-    const messages = [
-        ...loaded,
-        ...incoming.filter((message) => message.channel_id === channel.id && message.id > newest),
-    ];
+    // In older history, newer messages aren't loaded yet, so live ones would leave a gap...
+    const live = history ? [] : incoming.filter((message) => message.channel_id === channel.id && message.id > newest);
+    const messages = [...loaded, ...live];
     const activity = typingText(typists);
+    const params = { workspace: workspace.slug, channel: channel.id };
 
     return (
         <WorkspaceLayout
@@ -149,10 +163,24 @@ const Show = ({ workspace, channels, channel, messages: loaded, unread }: Props)
                 </>
             }
         >
+            {history && (
+                <Banner
+                    status="info"
+                    title="You're viewing older messages."
+                    endContent={
+                        <Button
+                            variant="secondary"
+                            size="sm"
+                            label="Jump to latest"
+                            href={workspaces.channels.show(params).url}
+                        />
+                    }
+                />
+            )}
             <ChatLayout
                 composer={
                     <MessageComposer
-                        action={workspaces.channels.messages.store({ workspace: workspace.slug, channel: channel.id })}
+                        action={workspaces.channels.messages.store(params)}
                         channelName={channel.name}
                         onType={announceTyping}
                         activity={activity && <Text type="supporting">{activity}</Text>}
@@ -166,36 +194,39 @@ const Show = ({ workspace, channels, channel, messages: loaded, unread }: Props)
                 }
             >
                 {messages.length > 0 && (
-                    <ChatMessageList density="balanced">
-                        {messages.map((message) => (
-                            <ChatMessage
-                                key={message.id}
-                                sender={message.user_id === me ? 'user' : 'assistant'}
-                                avatar={<MemberAvatar user={message.user} />}
-                            >
-                                {message.body !== '' && (
-                                    <ChatMessageBubble
-                                        name={<SenderName>{message.user.name}</SenderName>}
-                                        metadata={<SentAt at={message.created_at} />}
-                                    >
-                                        {message.body}
-                                    </ChatMessageBubble>
-                                )}
-                                {message.attachments.length > 0 && (
-                                    <ChatMessageBubble
-                                        variant="ghost"
-                                        name={
-                                            message.body === '' ? (
-                                                <SenderName>{message.user.name}</SenderName>
-                                            ) : undefined
-                                        }
-                                    >
-                                        <MessageAttachments attachments={message.attachments} />
-                                    </ChatMessageBubble>
-                                )}
-                            </ChatMessage>
-                        ))}
-                    </ChatMessageList>
+                    <InfiniteScroll data="messages" reverse preserveUrl autoScroll={!history}>
+                        <ChatMessageList density="balanced">
+                            {messages.map((message) => (
+                                <ChatMessage
+                                    key={message.id}
+                                    sender={message.user_id === me ? 'user' : 'assistant'}
+                                    avatar={<MemberAvatar user={message.user} />}
+                                >
+                                    {message.body !== '' && (
+                                        <ChatMessageBubble
+                                            xstyle={message.id === highlight && styles.highlight}
+                                            name={<SenderName>{message.user.name}</SenderName>}
+                                            metadata={<SentAt at={message.created_at} />}
+                                        >
+                                            {message.body}
+                                        </ChatMessageBubble>
+                                    )}
+                                    {message.attachments.length > 0 && (
+                                        <ChatMessageBubble
+                                            variant="ghost"
+                                            name={
+                                                message.body === '' ? (
+                                                    <SenderName>{message.user.name}</SenderName>
+                                                ) : undefined
+                                            }
+                                        >
+                                            <MessageAttachments attachments={message.attachments} />
+                                        </ChatMessageBubble>
+                                    )}
+                                </ChatMessage>
+                            ))}
+                        </ChatMessageList>
+                    </InfiniteScroll>
                 )}
             </ChatLayout>
         </WorkspaceLayout>

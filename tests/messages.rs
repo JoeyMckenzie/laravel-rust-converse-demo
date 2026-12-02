@@ -170,3 +170,47 @@ async fn a_posted_message_reaches_the_channel_live_and_refreshes_other_members_u
 
     Ok(())
 }
+
+#[laravel::test]
+async fn channels_open_on_their_newest_page_or_in_history_at_a_message(app: Application) -> laravel::Result<()> {
+    let (user, workspace, channel) = member_channel().await?;
+    let ids: Vec<i64> = Message::factory()
+        .for_(Message::channel, &channel)
+        .for_(Message::user, &user)
+        .count(60)
+        .create()
+        .await?
+        .iter()
+        .map(|message| message.id)
+        .collect();
+    let url = format!("/workspaces/{}/channels/{}", workspace.slug, channel.id);
+
+    app.get(&url)
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("history", false)
+        .has_count("messages.data", 30)
+        .equals("messages.data.0.id", ids[59])
+        .equals("messages.data.29.id", ids[30]);
+
+    app.get(format!("{url}?message={}", ids[57]))
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("history", false)
+        .equals("highlight", ids[57])
+        .equals("messages.data.0.id", ids[59]);
+
+    app.get(format!("{url}?message={}", ids[10]))
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("history", true)
+        .equals("highlight", ids[10])
+        .has_count("messages.data", 13)
+        .equals("messages.data.0.id", ids[12])
+        .equals("messages.data.12.id", ids[0]);
+
+    Ok(())
+}

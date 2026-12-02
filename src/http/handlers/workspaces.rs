@@ -1,5 +1,6 @@
 pub mod channels;
 pub mod members;
+pub mod search;
 
 use laravel::db;
 use laravel::inertia::{self, Page};

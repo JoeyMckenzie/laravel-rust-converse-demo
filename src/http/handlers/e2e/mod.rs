@@ -2,6 +2,7 @@
 
 pub mod database;
 pub mod mail;
+pub mod messages;
 pub mod sessions;
 pub mod users;
 pub mod workspaces;

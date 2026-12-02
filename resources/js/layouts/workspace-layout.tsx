@@ -14,6 +14,7 @@ import { useState, type FormEvent, type ReactNode, type SVGProps } from 'react';
 import { errorStatus } from '@/components/form';
 import { FlashBanner } from '@/components/flash-banner';
 import { ConnectionBanner, WorkspacePresence } from '@/components/presence';
+import { SearchPalette } from '@/components/search-palette';
 import { UserFooter } from '@/components/user-footer';
 import type { Channel, UnreadCounts, Workspace } from '@/types/models';
 import { dashboard, workspaces } from '@/routes';
@@ -82,7 +83,15 @@ const WorkspaceLayout = (props: Props) => {
                         header={<SideNavHeading heading={workspace.name} />}
                         footer={<UserFooter />}
                         topContent={
-                            <Button variant="ghost" size="sm" label="Switch workspace" href={dashboard.show().url} />
+                            <VStack gap={1}>
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    label="Switch workspace"
+                                    href={dashboard.show().url}
+                                />
+                                <SearchPalette workspace={workspace} channels={channels} />
+                            </VStack>
                         }
                     >
                         <SideNavSection

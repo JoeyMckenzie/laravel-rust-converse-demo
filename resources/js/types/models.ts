@@ -52,3 +52,8 @@ export interface Message {
 
 /** Unread messages per channel ID; channels with nothing unread are absent. */
 export type UnreadCounts = Record<string, number>;
+
+/** One page of an infinite scroll prop; Inertia merges later pages into `data`. */
+export interface ScrollPage<T> {
+    data: T[];
+}

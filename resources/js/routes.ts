@@ -88,6 +88,12 @@ const workspaces = {
             method: 'post',
         }),
     },
+    search: {
+        index: ({ workspace }: { workspace: Param }): UrlMethodPair => ({
+            url: `/workspaces/${encodeURIComponent(workspace)}/search`,
+            method: 'get',
+        }),
+    },
     show: ({ workspace }: { workspace: Param }): UrlMethodPair => ({
         url: `/workspaces/${encodeURIComponent(workspace)}`,
         method: 'get',
