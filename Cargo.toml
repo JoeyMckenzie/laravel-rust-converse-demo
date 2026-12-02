@@ -11,13 +11,19 @@ name = "app"
 
 [dependencies]
 image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "gif", "webp"] }
-laravel-rust = { version = "0.1", features = ["database-postgres", "redis", "s3", "sqs"] }
+laravel-rust = { version = "0.1", features = ["database-postgres", "redis", "sqs"] }
 lettre = { version = "0.11.24", default-features = false, features = ["smtp-transport", "tokio1"] }
 mimalloc = "0.1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"
 tracing = "0.1"
+
+[features]
+default = ["s3"]
+# The s3 disk, which only local RustFS uses: Laravel Cloud's buckets need no feature. The AWS SDK it compiles
+# adds about a minute and a half to a clean release build, so Cloud builds with --no-default-features...
+s3 = ["laravel-rust/s3"]
 
 # Line tables keep panic and backtrace locations while making builds faster and binaries smaller.
 [profile.dev]
