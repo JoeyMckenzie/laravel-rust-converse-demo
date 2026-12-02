@@ -18,6 +18,8 @@
     "include": [
         "resources/js/**/*.ts",
         "resources/js/**/*.tsx",
+        "resources/emails/**/*.ts",
+        "resources/emails/**/*.tsx",
         "scripts/**/*.ts",
         "e2e/**/*.ts",
         "vite.config.ts",

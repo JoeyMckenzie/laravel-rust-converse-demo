@@ -78,6 +78,13 @@ jobs:
             - name: Build assets
               run: npm run build
 
+            - name: Check mail views are current
+              run: |
+                  git diff --exit-code resources/views || {
+                      echo '::error::resources/views is stale. Run `npm run emails:build` and commit the result.'
+                      exit 1
+                  }
+
     routes:
         name: Route helpers
         runs-on: ubuntu-latest
