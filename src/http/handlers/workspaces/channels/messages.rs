@@ -1,0 +1,74 @@
+use laravel::db;
+use laravel::http::UploadedFile;
+use laravel::model::create;
+use laravel::prelude::*;
+
+use crate::events::MessagePosted;
+use crate::http::handlers::workspaces::channels;
+use crate::jobs::GenerateThumbnail;
+use crate::models::{Channel, Message, User, Workspace, WorkspacePolicy};
+
+#[laravel::input]
+#[validate(authorize(WorkspacePolicy::view, route("workspace")))]
+pub struct NewMessage {
+    #[validate(required_without(files), max_length(4000))]
+    body: Option<String>,
+    #[serde(default)]
+    #[validate(max_items(5), file, max_kilobytes(10_240))]
+    files: Vec<UploadedFile>,
+}
+
+pub async fn store(
+    Authenticated(user): Authenticated<User>,
+    workspace: Workspace,
+    channel: Channel,
+    Valid(form): Valid<NewMessage>,
+) -> laravel::Result<Redirect> {
+    let mut uploads = Vec::with_capacity(form.files.len());
+    for file in &form.files {
+        let path = file.store(format!("attachments/{}", channel.id)).await?;
+        uploads.push((file, path));
+    }
+
+    db::transaction(async |_| {
+        let message = create!(channel.messages() {
+            user: &user,
+            body: form.body.as_deref().unwrap_or_default(),
+        })
+        .await?;
+
+        for (file, path) in &uploads {
+            let attachment = create!(message.attachments() {
+                name: file.client_name(),
+                path,
+                content_type: file.content_type(),
+                size: i64::try_from(file.size())?,
+            })
+            .await?;
+
+            if attachment.is_image() {
+                GenerateThumbnail { attachment }.dispatch().await?;
+            }
+        }
+
+        MessagePosted { message }.dispatch().await?;
+
+        Ok(())
+    })
+    .await?;
+
+    Ok(redirect!(channels::show, &workspace, &channel))
+}
+
+pub(crate) async fn latest(channel: &Channel) -> laravel::Result<Vec<Message>> {
+    let mut messages = channel
+        .messages()
+        .with((Message::user, Message::attachments))
+        .order_by(Message::id.desc())
+        .limit(50)
+        .get()
+        .await?;
+    messages.reverse();
+
+    Ok(messages)
+}

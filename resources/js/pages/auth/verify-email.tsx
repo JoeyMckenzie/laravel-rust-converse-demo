@@ -1,0 +1,34 @@
+import { Button } from '@astryxdesign/core/Button';
+import { Text } from '@astryxdesign/core/Text';
+import { VStack } from '@astryxdesign/core/VStack';
+import { router, useForm } from '@inertiajs/react';
+
+import { AuthLayout } from '@/layouts/auth-layout';
+
+interface Props {
+    email: string;
+}
+
+const VerifyEmail = ({ email }: Props) => {
+    const form = useForm({});
+
+    return (
+        <AuthLayout title="Verify your email" description={`We sent a verification link to ${email}.`}>
+            <VStack gap={4}>
+                <Text color="secondary" as="p">
+                    Open the link in that email to finish setting up your account. Didn't get it?
+                </Text>
+                <Button
+                    variant="primary"
+                    label="Resend verification email"
+                    width="100%"
+                    isLoading={form.processing}
+                    onClick={() => form.post('/verify-email')}
+                />
+                <Button variant="ghost" label="Log out" width="100%" onClick={() => router.delete('/logout')} />
+            </VStack>
+        </AuthLayout>
+    );
+};
+
+export default VerifyEmail;

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Prepares an Amp orb: Postgres 18, Redis, RustFS, Rust, Node dependencies, and a built, migrated app.
+# Prepares an Amp orb: Postgres 18, Redis, RustFS, Mailpit, Rust, Node dependencies, Playwright's Chromium, and a built, migrated app.
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -8,6 +8,7 @@ RUSTFS_VERSION=1.0.7
 RUSTFS_KEY=rustfsadmin
 RUSTFS_BUCKET=laravel
 PG_VERSION=18
+MAILPIT_VERSION=v1.34.1
 
 step() {
 	local started=$SECONDS
@@ -43,6 +44,13 @@ install_system_packages() {
 			"https://github.com/rustfs/rustfs/releases/download/$RUSTFS_VERSION/rustfs-linux-x86_64-musl-v$RUSTFS_VERSION.deb"
 		sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq "$deb"
 		rm -f "$deb"
+	fi
+}
+
+install_mailpit() {
+	if [ "$(mailpit version 2>/dev/null | awk '{print $2}')" != "$MAILPIT_VERSION" ]; then
+		curl -fsSL "https://github.com/axllent/mailpit/releases/download/$MAILPIT_VERSION/mailpit-linux-amd64.tar.gz" |
+			sudo tar -xz -C /usr/local/bin mailpit
 	fi
 }
 
@@ -110,6 +118,8 @@ install_node_dependencies() {
 		npm ci --no-audit --no-fund
 	fi
 	npm run --silent build
+	# Chromium for the Playwright suite in e2e/; a no-op once it's downloaded...
+	npx playwright install chromium
 }
 
 prepare_app() {
@@ -117,12 +127,17 @@ prepare_app() {
 	cargo clippy --locked --all-targets --quiet
 	[ -f .env ] || cargo run --quiet -- key:generate
 	cargo run --quiet -- migrate
+	# Seed demo data once; later runs keep whatever the database already holds...
+	if [ "$(psql -h 127.0.0.1 -U postgres -tAc 'select count(*) from users' laravel)" = 0 ]; then
+		cargo run --quiet -- db:seed
+	fi
 }
 
 step "System packages" install_system_packages
 step "Postgres" configure_postgres
 step "Redis" configure_redis
 step "RustFS" configure_rustfs
+step "Mailpit" install_mailpit
 step "Rust toolchain" install_rust
 step "Node dependencies and assets" install_node_dependencies
 step "App build and migrations" prepare_app

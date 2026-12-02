@@ -1,0 +1,43 @@
+use laravel::event::{Event, listener};
+use laravel::notification;
+
+use crate::events::MessagePosted;
+use crate::models::{Channel, User, Workspace};
+use crate::notifications::Mentioned;
+use crate::unread;
+
+#[listener]
+pub async fn forget_unread_counts(event: Event<MessagePosted>) -> laravel::Result<()> {
+    let channel = Channel::find_or_fail(event.message.channel_id).await?;
+    let workspace = Workspace::find_or_fail(channel.workspace_id).await?;
+
+    unread::forget(&workspace).await
+}
+
+#[listener(queued, tries = 3)]
+pub async fn notify_mentions(event: Event<MessagePosted>) -> laravel::Result<()> {
+    let message = &event.message;
+    let handles = message.mentions();
+    if handles.is_empty() {
+        return Ok(());
+    }
+
+    let channel = Channel::find_or_fail(message.channel_id).await?;
+    let workspace = Workspace::find_or_fail(channel.workspace_id).await?;
+    let author = User::find_or_fail(message.user_id).await?;
+    let mentioned: Vec<User> = workspace
+        .members()
+        .query()
+        .get()
+        .await?
+        .into_iter()
+        .filter(|member| member.id != author.id && handles.contains(&member.handle()))
+        .collect();
+
+    if mentioned.is_empty() {
+        return Ok(());
+    }
+
+    let notice = Mentioned::new(&author, &workspace, &channel, message)?;
+    notification::to(&mentioned).send(notice).await
+}

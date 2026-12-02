@@ -1,6 +1,6 @@
 # Laravel for Rust Application
 
-This is a full-stack Laravel for Rust application with an Inertia + React + TypeScript + Tailwind frontend.
+This is a full-stack Laravel for Rust application with an Inertia + React + TypeScript frontend built with Astryx components and StyleX.
 
 ## Project Layout
 
@@ -15,12 +15,16 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 - `database/migrations/` — SQL migrations.
 - `resources/js/pages/` — Inertia React page components.
 - `tests/` — Feature and direct component tests (`#[laravel::test]`).
+- `e2e/` — Playwright browser tests. Their fixtures live in `src/routes/e2e.rs` and register only when `APP_ENV=e2e`.
 
 ## Commands
 
 - Run tests: `cargo test` (filter by name, e.g. `cargo test posts`)
+- Run end-to-end tests: `npm run test:e2e` (Playwright in `e2e/`; starts the app with `APP_ENV=e2e` on port 8100 against its own `laravel_e2e` database and needs Postgres, Redis, RustFS, and Mailpit running)
 - Run app commands: `laravel <command>` (e.g. `laravel route:list`, `laravel list`, `laravel migrate`), or `cargo run -- <command>` if the `laravel` CLI is not installed
-- Lint Rust: `cargo clippy --all-targets`
+- Reset demo data: `cargo run -- migrate:fresh --seed` (sign in as `test@example.com` / `password`; seeders live in `database/seeders/`, one module per domain)
+- Mail: the app sends over SMTP to Mailpit (`mailpit` service; open its portal to read every email). Queue the unread digest now with `cargo run -- digest:send`; the `scheduler` service sends it daily at 08:00.
+- Lint Rust: `cargo clippy --all-targets -- -D warnings` (clippy::pedantic is on in `Cargo.toml`; fix findings instead of adding `allow`s)
 - Format Rust: `cargo fmt`
 - Typecheck frontend: `npm run types:check`
 - Lint/format frontend: `npm run check` / `npm run check:fix`

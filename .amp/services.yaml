@@ -1,9 +1,23 @@
 services:
     app:
         command: SERVER_PORT="$PORT" APP_URL="$PUBLIC_URL" cargo run
+        env:
+            # The portal terminates TLS and forwards the original scheme and client address...
+            TRUSTED_PROXIES: '*'
         health: /up
         portal:
             url: /
             title: App
     queue:
-        command: cargo run --quiet -- queue:work
+        # Links in queued mail use APP_URL, so point it at the app's portal once it has one...
+        command: APP_URL="$(jq -er '.links[0].url | rtrimstr("/")' .amp/portals/app.json 2>/dev/null || echo http://localhost:8000)" cargo run --quiet -- queue:work
+    scheduler:
+        command: cargo run --quiet -- schedule:work
+    mailpit:
+        # Catches every email the app sends over SMTP on 127.0.0.1:1025. The UI and API stay on 8025, where e2e tests read mail...
+        command: mailpit --smtp 127.0.0.1:1025 --listen 127.0.0.1:8025
+        port: 8025
+        health: /livez
+        portal:
+            url: /
+            title: Mailpit

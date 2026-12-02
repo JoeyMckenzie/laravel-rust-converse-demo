@@ -1,5 +1,5 @@
 import inertia from '@inertiajs/vite';
-import tailwindcss from '@tailwindcss/vite';
+import stylex from '@stylexjs/unplugin';
 import { wgslVitePlugin } from '@vgpu/wgsl/loader-vite';
 import react from '@vitejs/plugin-react';
 import laravel from 'laravel-vite-plugin';
@@ -7,14 +7,22 @@ import { defineConfig, lazyPlugins } from 'vite-plus';
 
 export default defineConfig({
     lint: {
-        ignorePatterns: ['public/**', 'bootstrap/ssr/**', 'storage/**', 'target/**'],
+        ignorePatterns: [
+            'public/**',
+            'bootstrap/ssr/**',
+            'storage/**',
+            'target/**',
+            'test-results/**',
+            'playwright-report/**',
+            'astryx-themes.ts',
+        ],
         options: { denyWarnings: true, typeAware: true, typeCheck: true },
     },
     fmt: {
         printWidth: 120,
         tabWidth: 4,
         singleQuote: true,
-        ignorePatterns: ['**/*.md', 'resources/views/**'],
+        ignorePatterns: ['**/*.md', 'resources/views/**', 'astryx-themes.ts'],
     },
     plugins: lazyPlugins(() => [
         laravel({
@@ -24,8 +32,9 @@ export default defineConfig({
             detectTls: false,
         }),
         inertia(),
+        // Astryx ships prebuilt CSS, so StyleX compiles only our own styles; keep it before react() for Fast Refresh...
+        stylex.vite({ useCSSLayers: true }),
         react(),
-        tailwindcss(),
         wgslVitePlugin(),
     ]),
     server: {

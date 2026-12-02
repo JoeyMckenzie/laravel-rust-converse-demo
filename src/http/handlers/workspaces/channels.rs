@@ -1,0 +1,53 @@
+pub mod messages;
+
+use laravel::inertia::{self, Page, props};
+use laravel::model::create;
+use laravel::prelude::*;
+use laravel::validation::invalid;
+
+use crate::models::{Channel, User, Workspace, WorkspacePolicy};
+use crate::unread;
+
+#[laravel::input]
+#[validate(authorize(WorkspacePolicy::view, route("workspace")))]
+pub struct NewChannel {
+    #[transform(lowercase)]
+    #[validate(
+        required,
+        max_length(80),
+        regex(r"\A[a-z0-9][a-z0-9-]*\z").message("Use lowercase letters, numbers, and dashes.")
+    )]
+    name: String,
+    #[validate(max_length(250))]
+    topic: Option<String>,
+}
+
+pub async fn show(user: Authenticated<User>, workspace: Workspace, channel: Channel) -> laravel::Result<Page> {
+    user.authorize(WorkspacePolicy::view, &workspace).await?;
+
+    let channels = workspace.channels().order_by(Channel::name).get().await?;
+    let can_add_members = user.can(WorkspacePolicy::add_member, &workspace).await?;
+    let messages = messages::latest(&channel).await?;
+    let unread = unread::mark_read(&user, &workspace, &channel).await?;
+
+    Ok(inertia::render(
+        "channels/show",
+        props! { workspace, channels, channel, messages, unread, canAddMembers => can_add_members },
+    ))
+}
+
+pub async fn store(workspace: Workspace, Valid(form): Valid<NewChannel>) -> laravel::Result<Redirect> {
+    if workspace
+        .channels()
+        .filter(Channel::name.eq(&form.name))
+        .exists()
+        .await?
+    {
+        invalid!(name => "This workspace already has a channel with that name.");
+    }
+
+    let channel =
+        create!(workspace.channels() { name: &form.name, topic: form.topic.filter(|topic| !topic.is_empty()) }).await?;
+
+    Ok(redirect!(show, &workspace, &channel))
+}

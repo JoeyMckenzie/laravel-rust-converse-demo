@@ -2,6 +2,7 @@ use laravel::Application;
 use laravel::foundation::ApplicationBuilder;
 
 /// Create a fresh application for tests, reading `.env.testing` or `.env` with the overrides below.
+#[must_use]
 pub fn create() -> Application {
     configure().create()
 }
@@ -16,6 +17,7 @@ pub fn configure() -> ApplicationBuilder {
             ("BROADCAST_CONNECTION", "discard"),
             ("CACHE_STORE", "memory"),
             ("FEATURE_STORE", "memory"),
+            ("FILESYSTEM_DISK", "local"),
             ("INERTIA_SSR", "false"),
             ("MAIL_MAILER", "log"),
             ("OTEL_SDK_DISABLED", "true"),

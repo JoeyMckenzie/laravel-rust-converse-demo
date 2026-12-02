@@ -12,6 +12,11 @@
 # Vite SSR bundle
 /bootstrap/ssr
 
+# Playwright output
+/test-results
+/playwright-report
+/blob-report
+
 # Local environment
 .env
 /.cargo/config.local.toml
