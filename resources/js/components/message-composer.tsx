@@ -3,11 +3,12 @@ import { HStack } from '@astryxdesign/core/HStack';
 import { Icon } from '@astryxdesign/core/Icon';
 import { IconButton } from '@astryxdesign/core/IconButton';
 import { Text } from '@astryxdesign/core/Text';
+import type { UrlMethodPair } from '@inertiajs/core';
 import { router } from '@inertiajs/react';
 import { useRef, useState } from 'react';
 
 interface Props {
-    action: string;
+    action: UrlMethodPair;
     channelName: string;
 }
 
@@ -26,7 +27,8 @@ const MessageComposer = ({ action, channelName }: Props) => {
         // The server reads `files[]` as a list, so append each file under that one name.
         files.forEach((file) => data.append('files[]', file));
 
-        router.post(action, data, {
+        router.visit(action, {
+            data,
             preserveScroll: true,
             onStart: () => setProcessing(true),
             onFinish: () => setProcessing(false),

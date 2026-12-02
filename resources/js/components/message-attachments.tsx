@@ -6,6 +6,7 @@ import { colorVars, radiusVars } from '@astryxdesign/core/theme/tokens.stylex';
 import * as stylex from '@stylexjs/stylex';
 
 import type { Attachment } from '@/types/models';
+import { attachments as attachmentRoutes } from '@/routes';
 
 const styles = stylex.create({
     thumbnail: {
@@ -36,9 +37,14 @@ const MessageAttachments = ({ attachments }: { attachments: Attachment[] }) => {
                 <HStack gap={2} wrap="wrap">
                     {images.map((image) => (
                         // Attachments are served by Rust, not Inertia pages, so plain anchors avoid an Inertia visit.
-                        <a key={image.id} href={`/attachments/${image.id}`} target="_blank" rel="noreferrer">
+                        <a
+                            key={image.id}
+                            href={attachmentRoutes.show({ attachment: image.id }).url}
+                            target="_blank"
+                            rel="noreferrer"
+                        >
                             <img
-                                src={`/attachments/${image.id}/thumbnail`}
+                                src={attachmentRoutes.thumbnail.show({ attachment: image.id }).url}
                                 alt={image.name}
                                 loading="lazy"
                                 {...stylex.props(styles.thumbnail)}
@@ -49,7 +55,7 @@ const MessageAttachments = ({ attachments }: { attachments: Attachment[] }) => {
             )}
             {files.map((file) => (
                 <HStack key={file.id} gap={2}>
-                    <Link as="a" href={`/attachments/${file.id}`} target="_blank">
+                    <Link as="a" href={attachmentRoutes.show({ attachment: file.id }).url} target="_blank">
                         {file.name}
                     </Link>
                     <Text color="secondary" size="sm">

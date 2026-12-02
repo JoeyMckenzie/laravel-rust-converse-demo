@@ -12,6 +12,7 @@ import { MessageAttachments } from '@/components/message-attachments';
 import { MessageComposer } from '@/components/message-composer';
 import { WorkspaceLayout } from '@/layouts/workspace-layout';
 import type { Channel, Message, UnreadCounts, Workspace } from '@/types/models';
+import { workspaces } from '@/routes';
 
 interface Props {
     workspace: Workspace;
@@ -62,7 +63,7 @@ const Show = ({ workspace, channels, channel, messages, unread }: Props) => {
             <ChatLayout
                 composer={
                     <MessageComposer
-                        action={`/workspaces/${workspace.slug}/channels/${channel.id}/messages`}
+                        action={workspaces.channels.messages.store({ workspace: workspace.slug, channel: channel.id })}
                         channelName={channel.name}
                     />
                 }
