@@ -1,17 +1,19 @@
+mod users;
+mod workspaces;
+
 use laravel::db::seeder;
-use laravel::model::create;
+use laravel::model::Faker;
 
-use crate::models::User;
+pub use users::users;
+pub use workspaces::workspaces;
 
+/// Seed a demo database: a cast of named accounts, their workspaces, and a crowd of fake teams.
 #[seeder(default, without_events)]
 pub async fn database() -> laravel::Result<()> {
-    // User::factory().count(10).create().await?;
+    Faker::seed(2026);
 
-    create!(User::factory() {
-        name: "Test User",
-        email: "test@example.com",
-    })
-    .await?;
+    users().await?;
+    workspaces().await?;
 
     Ok(())
 }

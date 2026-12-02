@@ -20,6 +20,7 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 
 - Run tests: `cargo test` (filter by name, e.g. `cargo test posts`)
 - Run app commands: `laravel <command>` (e.g. `laravel route:list`, `laravel list`, `laravel migrate`), or `cargo run -- <command>` if the `laravel` CLI is not installed
+- Reset demo data: `cargo run -- migrate:fresh --seed` (sign in as `test@example.com` / `password`; seeders live in `database/seeders/`, one module per domain)
 - Lint Rust: `cargo clippy --all-targets -- -D warnings` (clippy::pedantic is on in `Cargo.toml`; fix findings instead of adding `allow`s)
 - Format Rust: `cargo fmt`
 - Typecheck frontend: `npm run types:check`

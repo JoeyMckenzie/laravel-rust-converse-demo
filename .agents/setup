@@ -117,6 +117,10 @@ prepare_app() {
 	cargo clippy --locked --all-targets --quiet
 	[ -f .env ] || cargo run --quiet -- key:generate
 	cargo run --quiet -- migrate
+	# Seed demo data once; later runs keep whatever the database already holds...
+	if [ "$(psql -h 127.0.0.1 -U postgres -tAc 'select count(*) from users' laravel)" = 0 ]; then
+		cargo run --quiet -- db:seed
+	fi
 }
 
 step "System packages" install_system_packages

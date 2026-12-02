@@ -1,5 +1,5 @@
 use laravel::auth::{Access, policy};
-use laravel::model::{BelongsTo, BelongsToMany, HasMany, join_row, model};
+use laravel::model::{BelongsTo, BelongsToMany, Faker, HasMany, IntoCreate, create, factory, join_row, joined, model};
 use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
@@ -65,5 +65,41 @@ impl WorkspacePolicy {
         } else {
             Ok(Access::deny("Only the workspace owner can add members."))
         }
+    }
+}
+
+#[factory(Workspace)]
+pub struct WorkspaceFactory;
+
+impl WorkspaceFactory {
+    fn definition(fake: &mut Faker) -> impl IntoCreate<Workspace> {
+        let name = fake.unique().company();
+
+        create!(Workspace {
+            owner: User::factory(),
+            slug: name.slug(),
+            name,
+            channels: [Channel {
+                name: "general",
+                topic: "Announcements and anything everyone should see"
+            }],
+        })
+    }
+
+    /// Gives the workspace `owner` and makes them its first member, as creating one in the app does.
+    #[must_use]
+    pub fn owned_by(self, owner: &User) -> Self {
+        self.for_(Workspace::owner, owner.clone()).has(
+            Workspace::members,
+            ([owner.clone()], joined!(Membership { role: Role::Owner })),
+        )
+    }
+
+    #[must_use]
+    pub fn with_members(self, members: &[User]) -> Self {
+        self.has(
+            Workspace::members,
+            (members.to_vec(), joined!(Membership { role: Role::Member })),
+        )
     }
 }

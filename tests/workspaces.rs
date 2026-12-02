@@ -63,7 +63,10 @@ async fn workspaces_with_the_same_name_get_distinct_slugs(app: Application) -> l
 
 #[laravel::test]
 async fn non_members_cannot_tell_a_workspace_exists(app: Application) -> laravel::Result<()> {
-    let workspace = create_workspace(&app, &User::factory().create().await?, "Acme").await?;
+    let workspace = Workspace::factory()
+        .owned_by(&User::factory().create().await?)
+        .create()
+        .await?;
     let general = workspace.channels().first_or_fail().await?;
     let outsider = User::factory().create().await?;
     let base = format!("/workspaces/{}", workspace.slug);
@@ -91,8 +94,8 @@ async fn non_members_cannot_tell_a_workspace_exists(app: Application) -> laravel
 #[laravel::test]
 async fn channel_urls_are_scoped_to_their_workspace(app: Application) -> laravel::Result<()> {
     let owner = User::factory().create().await?;
-    let acme = create_workspace(&app, &owner, "Acme").await?;
-    let globex = create_workspace(&app, &User::factory().create().await?, "Globex").await?;
+    let acme = Workspace::factory().owned_by(&owner).create().await?;
+    let globex = Workspace::factory().create().await?;
     let globex_general = globex.channels().first_or_fail().await?;
 
     app.get(format!("/workspaces/{}/channels/{}", acme.slug, globex_general.id))
@@ -106,7 +109,7 @@ async fn channel_urls_are_scoped_to_their_workspace(app: Application) -> laravel
 #[laravel::test]
 async fn members_can_create_channels_with_unique_lowercase_names(app: Application) -> laravel::Result<()> {
     let owner = User::factory().create().await?;
-    let workspace = create_workspace(&app, &owner, "Acme").await?;
+    let workspace = Workspace::factory().owned_by(&owner).create().await?;
     let url = format!("/workspaces/{}/channels", workspace.slug);
 
     let response = app
@@ -142,7 +145,7 @@ async fn members_can_create_channels_with_unique_lowercase_names(app: Applicatio
 async fn owners_can_add_existing_users_as_members(app: Application) -> laravel::Result<()> {
     let owner = User::factory().create().await?;
     let teammate = User::factory().create().await?;
-    let workspace = create_workspace(&app, &owner, "Acme").await?;
+    let workspace = Workspace::factory().owned_by(&owner).create().await?;
     let url = format!("/workspaces/{}/members", workspace.slug);
 
     app.post(&url)

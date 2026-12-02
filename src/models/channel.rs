@@ -1,4 +1,4 @@
-use laravel::model::{BelongsTo, model};
+use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
 use laravel::time::Timestamp;
 
 use crate::models::Workspace;
@@ -14,4 +14,19 @@ pub struct Channel {
 
     #[belongs_to]
     pub workspace: BelongsTo<Workspace>,
+}
+
+#[factory(Channel)]
+pub struct ChannelFactory;
+
+impl ChannelFactory {
+    fn definition(fake: &mut Faker) -> impl IntoCreate<Channel> {
+        let topic = fake.boolean(70).then(|| fake.sentence());
+
+        create!(Channel {
+            workspace: Workspace::factory(),
+            name: fake.unique().word(),
+            topic,
+        })
+    }
 }
