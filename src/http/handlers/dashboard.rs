@@ -1,26 +1,25 @@
 use laravel::inertia::{self, Page};
 use laravel::prelude::*;
 use serde::Serialize;
-use typeshare::typeshare;
+use ts_rs::TS;
 
-use crate::http::props::Id;
+use crate::http::props::WorkspaceSummary;
 use crate::models::{User, Workspace};
 
-#[typeshare]
-#[derive(Serialize)]
+#[derive(Serialize, TS)]
+#[ts(export, export_to = "generated.ts")]
 pub struct DashboardProps {
     pub workspaces: Vec<DashboardWorkspace>,
 }
 
-#[typeshare]
-#[derive(Serialize)]
+#[derive(Serialize, TS)]
+#[ts(export, export_to = "generated.ts")]
 pub struct DashboardWorkspace {
-    pub id: Id,
-    pub name: String,
-    pub slug: String,
-    #[typeshare(serialized_as = "I54")]
+    #[serde(flatten)]
+    pub workspace: WorkspaceSummary,
+    #[ts(type = "number")]
     pub members_count: u64,
-    #[typeshare(serialized_as = "I54")]
+    #[ts(type = "number")]
     pub channels_count: u64,
 }
 
@@ -36,9 +35,7 @@ pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<P
         .await?
         .iter()
         .map(|workspace| DashboardWorkspace {
-            id: workspace.id,
-            name: workspace.name.clone(),
-            slug: workspace.slug.clone(),
+            workspace: workspace.into(),
             members_count: workspace.members.count(),
             channels_count: workspace.channels.count(),
         })

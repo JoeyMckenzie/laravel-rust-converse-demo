@@ -6,12 +6,13 @@ use laravel::inertia::{self, Page};
 use laravel::model::{create, joined};
 use laravel::prelude::*;
 use laravel::str;
-use typeshare::typeshare;
+use ts_rs::TS;
 
 use crate::models::{Channel, Membership, Role, User, Workspace, WorkspacePolicy};
 
 #[laravel::input]
-#[typeshare]
+#[derive(TS)]
+#[ts(export, export_to = "generated.ts")]
 #[validate(authenticated)]
 pub struct NewWorkspace {
     #[validate(required, max_length(80))]

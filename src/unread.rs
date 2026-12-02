@@ -6,12 +6,10 @@ use std::collections::BTreeMap;
 use laravel::cache;
 use laravel::db::{self, col};
 use laravel::prelude::*;
-use typeshare::typeshare;
 
 use crate::models::{Channel, ChannelRead, Message, User, Workspace};
 
 /// Unread messages per channel ID. Channels with nothing unread are left out.
-#[typeshare(serialized_as = "HashMap<I54, I54>")]
 pub type Counts = BTreeMap<i64, i64>;
 
 #[derive(db::FromRow)]

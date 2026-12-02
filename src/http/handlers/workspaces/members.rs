@@ -3,25 +3,27 @@ use laravel::model::joined;
 use laravel::prelude::*;
 use laravel::validation::invalid;
 use serde::Serialize;
-use typeshare::typeshare;
+use ts_rs::TS;
 
 use crate::http::props::{ChannelSummary, MemberSummary, WorkspaceSummary};
 use crate::models::{Channel, Membership, Role, User, Workspace, WorkspacePolicy};
 use crate::unread;
 
-#[typeshare]
-#[derive(Serialize)]
+#[derive(Serialize, TS)]
+#[ts(export, export_to = "generated.ts")]
 #[serde(rename_all = "camelCase")]
 pub struct MembersProps {
     pub workspace: WorkspaceSummary,
     pub members: Vec<MemberSummary>,
     pub channels: Vec<ChannelSummary>,
+    #[ts(type = "Record<number, number>")]
     pub unread: unread::Counts,
     pub can_add_members: bool,
 }
 
 #[laravel::input]
-#[typeshare]
+#[derive(TS)]
+#[ts(export, export_to = "generated.ts")]
 #[validate(authorize(WorkspacePolicy::add_member, route("workspace")))]
 pub struct NewMember {
     #[transform(lowercase)]

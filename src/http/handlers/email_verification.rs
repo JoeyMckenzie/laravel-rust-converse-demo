@@ -2,13 +2,13 @@ use laravel::auth::{EmailVerification, MustVerifyEmail};
 use laravel::inertia;
 use laravel::prelude::*;
 use serde::Serialize;
-use typeshare::typeshare;
+use ts_rs::TS;
 
 use crate::http::handlers::dashboard;
 use crate::models::User;
 
-#[typeshare]
-#[derive(Serialize)]
+#[derive(Serialize, TS)]
+#[ts(export, export_to = "generated.ts")]
 pub struct VerifyEmailProps {
     pub email: String,
 }

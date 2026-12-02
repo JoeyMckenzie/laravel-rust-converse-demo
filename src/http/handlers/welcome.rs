@@ -1,9 +1,9 @@
 use laravel::inertia::{self, Page};
 use serde::Serialize;
-use typeshare::typeshare;
+use ts_rs::TS;
 
-#[typeshare]
-#[derive(Serialize)]
+#[derive(Serialize, TS)]
+#[ts(export, export_to = "generated.ts")]
 #[serde(rename_all = "camelCase")]
 pub struct WelcomeProps {
     pub laravel_version: &'static str,

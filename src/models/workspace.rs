@@ -3,7 +3,7 @@ use laravel::model::{BelongsTo, BelongsToMany, Faker, HasMany, IntoCreate, creat
 use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
-use typeshare::typeshare;
+use ts_rs::TS;
 
 use crate::models::{Channel, User};
 
@@ -24,8 +24,8 @@ pub struct Workspace {
     pub members: BelongsToMany<User, Membership>,
 }
 
-#[typeshare]
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, Enum)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, Enum, TS)]
+#[ts(export, export_to = "generated.ts")]
 #[serde(rename_all = "snake_case")]
 pub enum Role {
     Owner,

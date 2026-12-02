@@ -10,7 +10,7 @@ import type { Login as LoginForm } from '@/types/generated';
 import { passwordResetLinks, registrations, sessions } from '@/routes';
 
 const Login = () => {
-    const form = useForm<Required<LoginForm>>({ email: '', password: '', remember: false });
+    const form = useForm<LoginForm>({ email: '', password: '', remember: false });
 
     return (
         <AuthLayout title="Log in" description="Welcome back. Log in to your workspaces.">

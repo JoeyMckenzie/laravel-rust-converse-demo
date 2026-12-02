@@ -4,20 +4,21 @@ use laravel::inertia::{self, Inertia, Page};
 use laravel::prelude::*;
 use laravel::rate_limit::{self, Limit};
 use laravel::validation::ValidRequest;
-use typeshare::typeshare;
+use ts_rs::TS;
 
 use crate::http::handlers::dashboard;
 use crate::models::User;
 
 #[laravel::input]
-#[typeshare]
+#[derive(TS)]
+#[ts(export, export_to = "generated.ts")]
 #[validate(anyone)]
 pub struct Login {
     #[transform(lowercase)]
     #[validate(required, email)]
     email: String,
     #[validate(required)]
-    #[typeshare(serialized_as = "String")]
+    #[ts(type = "string")]
     password: Password,
     #[serde(default)]
     remember: bool,

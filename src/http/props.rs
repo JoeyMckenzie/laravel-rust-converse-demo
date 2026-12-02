@@ -1,21 +1,19 @@
-//! The model shapes that Inertia pages receive. `npm run types:generate` mirrors every
-//! `#[typeshare]` type into `resources/js/types/generated.ts`.
+//! The model shapes that Inertia pages receive. `cargo test` exports every `#[ts(export)]`
+//! type into `resources/js/types/generated.ts`. ts-rs types `i64` as `bigint`, but `serde_json`
+//! sends a plain number, so every `i64` field says `#[ts(type = "number")]`.
 
 use laravel::model::Joined;
 use laravel::time::Timestamp;
 use serde::Serialize;
-use typeshare::typeshare;
+use ts_rs::TS;
 
 use crate::models::{Attachment, Channel, Membership, Message, Role, User, Workspace};
 
-// Typeshare refuses i64 because JavaScript numbers lose precision past 2^53; IDs never get there...
-#[typeshare(serialized_as = "I54")]
-pub type Id = i64;
-
-#[typeshare]
-#[derive(Serialize)]
+#[derive(Serialize, TS)]
+#[ts(export, export_to = "generated.ts")]
 pub struct WorkspaceSummary {
-    pub id: Id,
+    #[ts(type = "number")]
+    pub id: i64,
     pub name: String,
     pub slug: String,
 }
@@ -30,13 +28,12 @@ impl From<&Workspace> for WorkspaceSummary {
     }
 }
 
-#[typeshare]
-#[derive(Serialize)]
+#[derive(Serialize, TS)]
+#[ts(export, export_to = "generated.ts")]
 pub struct ChannelSummary {
-    pub id: Id,
+    #[ts(type = "number")]
+    pub id: i64,
     pub name: String,
-    // Typeshare writes `Option` as an optional field, so leave it out rather than send null...
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub topic: Option<String>,
 }
 
@@ -50,13 +47,15 @@ impl From<&Channel> for ChannelSummary {
     }
 }
 
-#[typeshare]
-#[derive(Serialize)]
+#[derive(Serialize, TS)]
+#[ts(export, export_to = "generated.ts")]
 pub struct MessageSummary {
-    pub id: Id,
-    pub user_id: Id,
+    #[ts(type = "number")]
+    pub id: i64,
+    #[ts(type = "number")]
+    pub user_id: i64,
     pub body: String,
-    #[typeshare(serialized_as = "String")]
+    #[ts(type = "string")]
     pub created_at: Timestamp,
     pub user: Author,
     pub attachments: Vec<AttachmentSummary>,
@@ -79,21 +78,22 @@ impl From<&Message> for MessageSummary {
     }
 }
 
-#[typeshare]
-#[derive(Serialize)]
+#[derive(Serialize, TS)]
+#[ts(export, export_to = "generated.ts")]
 pub struct Author {
-    pub id: Id,
+    #[ts(type = "number")]
+    pub id: i64,
     pub name: String,
 }
 
-#[typeshare]
-#[derive(Serialize)]
+#[derive(Serialize, TS)]
+#[ts(export, export_to = "generated.ts")]
 pub struct AttachmentSummary {
-    pub id: Id,
+    #[ts(type = "number")]
+    pub id: i64,
     pub name: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub content_type: Option<String>,
-    #[typeshare(serialized_as = "I54")]
+    #[ts(type = "number")]
     pub size: i64,
 }
 
@@ -108,10 +108,11 @@ impl From<&Attachment> for AttachmentSummary {
     }
 }
 
-#[typeshare]
-#[derive(Serialize)]
+#[derive(Serialize, TS)]
+#[ts(export, export_to = "generated.ts")]
 pub struct MemberSummary {
-    pub id: Id,
+    #[ts(type = "number")]
+    pub id: i64,
     pub name: String,
     pub email: String,
     pub role: Role,

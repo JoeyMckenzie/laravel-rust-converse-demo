@@ -1,12 +1,13 @@
 use laravel::auth::Passwords;
 use laravel::inertia::{self, Page};
 use laravel::prelude::*;
-use typeshare::typeshare;
+use ts_rs::TS;
 
 use crate::models::User;
 
 #[laravel::input]
-#[typeshare]
+#[derive(TS)]
+#[ts(export, export_to = "generated.ts")]
 #[validate(anyone)]
 pub struct ForgotPassword {
     #[transform(lowercase)]

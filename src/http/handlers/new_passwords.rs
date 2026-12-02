@@ -3,20 +3,21 @@ use laravel::hash::Password;
 use laravel::inertia::{self, Page};
 use laravel::prelude::*;
 use serde::Serialize;
-use typeshare::typeshare;
+use ts_rs::TS;
 
 use crate::http::handlers::sessions;
 use crate::models::User;
 
-#[typeshare]
-#[derive(Serialize)]
+#[derive(Serialize, TS)]
+#[ts(export, export_to = "generated.ts")]
 pub struct ResetPasswordProps {
     pub token: String,
     pub email: String,
 }
 
 #[laravel::input]
-#[typeshare]
+#[derive(TS)]
+#[ts(export, export_to = "generated.ts")]
 #[validate(anyone)]
 pub struct ResetPassword {
     #[validate(required)]
@@ -25,7 +26,7 @@ pub struct ResetPassword {
     #[validate(required, email)]
     email: String,
     #[validate(required, password, confirmed)]
-    #[typeshare(serialized_as = "String")]
+    #[ts(type = "string")]
     password: Password,
 }
 

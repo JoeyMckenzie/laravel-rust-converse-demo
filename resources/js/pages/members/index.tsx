@@ -13,7 +13,7 @@ import type { FormEvent } from 'react';
 
 import { errorStatus } from '@/components/form';
 import { WorkspaceLayout } from '@/layouts/workspace-layout';
-import { Role, type MembersProps, type NewMember } from '@/types/generated';
+import type { MembersProps, NewMember } from '@/types/generated';
 import { workspaces } from '@/routes';
 
 const styles = stylex.create({
@@ -40,7 +40,7 @@ const Index = ({ workspace, members, channels, canAddMembers, unread }: MembersP
                                 label={member.name}
                                 description={member.email}
                                 startContent={<Avatar name={member.name} size="sm" tooltip={false} />}
-                                endContent={<Badge label={member.role === Role.Owner ? 'Owner' : 'Member'} />}
+                                endContent={<Badge label={member.role === 'owner' ? 'Owner' : 'Member'} />}
                             />
                         ))}
                     </List>

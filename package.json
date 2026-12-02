@@ -11,7 +11,7 @@
         "build:ssr": "vp build && vp build --ssr",
         "ssr": "node bootstrap/ssr/app.js",
         "test:e2e": "playwright test",
-        "types:generate": "typeshare src --lang=typescript --output-file=resources/js/types/generated.ts",
+        "types:generate": "cargo test --quiet --lib export_bindings",
         "routes:generate": "node scripts/generate-routes.ts && vp fmt resources/js/routes.ts",
         "generate": "npm run types:generate && npm run routes:generate",
         "types:check": "tsc --noEmit",
