@@ -1,3 +1,4 @@
+pub mod attachments;
 pub mod dashboard;
 pub mod email_verification;
 pub mod new_passwords;

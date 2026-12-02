@@ -18,3 +18,21 @@ export interface Member {
     email: string;
     join: { role: 'owner' | 'member'; created_at: string };
 }
+
+export interface Attachment {
+    id: number;
+    message_id: number;
+    name: string;
+    content_type: string | null;
+    size: number;
+}
+
+export interface Message {
+    id: number;
+    channel_id: number;
+    user_id: number;
+    body: string;
+    created_at: string;
+    user: { id: number; name: string };
+    attachments: Attachment[];
+}

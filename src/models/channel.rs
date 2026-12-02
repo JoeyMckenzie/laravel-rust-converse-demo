@@ -1,7 +1,7 @@
-use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
+use laravel::model::{BelongsTo, Faker, HasMany, IntoCreate, create, factory, model};
 use laravel::time::Timestamp;
 
-use crate::models::Workspace;
+use crate::models::{Message, Workspace};
 
 #[model]
 pub struct Channel {
@@ -14,6 +14,8 @@ pub struct Channel {
 
     #[belongs_to]
     pub workspace: BelongsTo<Workspace>,
+    #[has_many]
+    pub messages: HasMany<Message>,
 }
 
 #[factory(Channel)]

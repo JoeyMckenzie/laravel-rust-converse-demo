@@ -1,3 +1,5 @@
+pub mod messages;
+
 use laravel::inertia::{self, Page, props};
 use laravel::model::create;
 use laravel::prelude::*;
@@ -24,10 +26,11 @@ pub async fn show(user: Authenticated<User>, workspace: Workspace, channel: Chan
 
     let channels = workspace.channels().order_by(Channel::name).get().await?;
     let can_add_members = user.can(WorkspacePolicy::add_member, &workspace).await?;
+    let messages = messages::latest(&channel).await?;
 
     Ok(inertia::render(
         "channels/show",
-        props! { workspace, channels, channel, canAddMembers => can_add_members },
+        props! { workspace, channels, channel, messages, canAddMembers => can_add_members },
     ))
 }
 

@@ -21,11 +21,18 @@ interface Props {
     channels: Channel[];
     activeChannelId?: number;
     activeMembers?: boolean;
+    /** Size the body to the viewport so a child such as ChatLayout scrolls itself. */
+    fill?: boolean;
     header: ReactNode;
     children: ReactNode;
 }
 
 const styles = stylex.create({
+    page: {
+        display: 'flex',
+        flexDirection: 'column',
+        height: '100%',
+    },
     header: {
         borderBottomColor: colorVars['--color-border'],
         borderBottomStyle: 'solid',
@@ -37,6 +44,10 @@ const styles = stylex.create({
         flexGrow: 1,
         padding: spacingVars['--spacing-6'],
     },
+    fill: {
+        minHeight: 0,
+        paddingBlock: 0,
+    },
     addChannel: {
         paddingInline: spacingVars['--spacing-2'],
         paddingBlockEnd: spacingVars['--spacing-2'],
@@ -44,7 +55,16 @@ const styles = stylex.create({
 });
 
 const WorkspaceLayout = (props: Props) => {
-    const { title, workspace, channels, activeChannelId, activeMembers = false, header, children } = props;
+    const {
+        title,
+        workspace,
+        channels,
+        activeChannelId,
+        activeMembers = false,
+        fill = false,
+        header,
+        children,
+    } = props;
     const base = `/workspaces/${workspace.slug}`;
     const [addingChannel, setAddingChannel] = useState(false);
 
@@ -86,11 +106,13 @@ const WorkspaceLayout = (props: Props) => {
                     </SideNav>
                 }
             >
-                <header {...stylex.props(styles.header)}>{header}</header>
-                <VStack gap={4} xstyle={styles.body}>
-                    <FlashBanner />
-                    {children}
-                </VStack>
+                <div {...stylex.props(fill && styles.page)}>
+                    <header {...stylex.props(styles.header)}>{header}</header>
+                    <VStack gap={4} xstyle={[styles.body, fill && styles.fill]}>
+                        <FlashBanner />
+                        {children}
+                    </VStack>
+                </div>
             </AppShell>
         </>
     );
