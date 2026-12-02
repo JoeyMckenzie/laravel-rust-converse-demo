@@ -169,7 +169,10 @@ const Show = ({ workspace, channels, channel, messages: pages, unread, highlight
     const live = history ? [] : incoming.filter((message) => message.channel_id === channel.id && message.id > newest);
     const messages = [...loaded, ...live].flatMap((message) => {
         const changed = changes.get(message.id);
-        if (changed === undefined) return [message];
+        if (changed === undefined) {
+            return [message];
+        }
+
         return changed === null ? [] : [changed];
     });
     const onChanged = (message: Message) => change(message.id, message);

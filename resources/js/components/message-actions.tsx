@@ -36,7 +36,9 @@ function send(action: UrlMethodPair, data: Record<string, string>, onChanged: (m
         only: ['unread'],
         onSuccess: (page) => {
             const updated = page.flash.updated;
-            if (typeof updated === 'object' && updated !== null) onChanged(updated as Message);
+            if (typeof updated === 'object' && updated !== null) {
+                onChanged(updated as Message);
+            }
         },
     });
 }
@@ -51,7 +53,10 @@ const MessageReactions = ({ workspace, message, onChanged, me }: Target & { me: 
     for (const reaction of message.reactions) {
         const entry = counts.get(reaction.emoji) ?? { count: 0 };
         entry.count += 1;
-        if (reaction.user_id === me) entry.mine = reaction.id;
+        if (reaction.user_id === me) {
+            entry.mine = reaction.id;
+        }
+
         counts.set(reaction.emoji, entry);
     }
     const route = workspaces.channels.messages.reactions;
@@ -103,7 +108,9 @@ const MessageMenu = ({
     onDeleted: (id: number) => void;
 }) => {
     const [confirming, setConfirming] = useState(false);
-    if (!canEdit && !canDelete) return null;
+    if (!canEdit && !canDelete) {
+        return null;
+    }
 
     function destroy() {
         router.visit(workspaces.channels.messages.destroy(params(workspace, message)), {
@@ -151,7 +158,11 @@ const MessageEditor = ({ workspace, message, onChanged, onDone }: Target & { onD
     const [body, setBody] = useState(message.body);
 
     function save() {
-        if (body.trim() === '' || body === message.body) return onDone();
+        if (body.trim() === '' || body === message.body) {
+            onDone();
+            return;
+        }
+
         send(workspaces.channels.messages.update(params(workspace, message)), { body }, (updated) => {
             onChanged(updated);
             onDone();
