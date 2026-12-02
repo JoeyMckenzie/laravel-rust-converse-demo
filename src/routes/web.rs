@@ -1,10 +1,11 @@
 use laravel::auth::{Authenticate, RedirectIfAuthenticated, RequireVerifiedEmail};
 use laravel::http::middleware::Throttle;
 use laravel::prelude::*;
+use laravel::routing::resource;
 
 use crate::http::handlers::{
     dashboard, email_verification, new_passwords, password_reset_links, registrations, sessions, verification_links,
-    welcome,
+    welcome, workspaces,
 };
 
 pub fn routes(route: &mut Router) {
@@ -43,6 +44,10 @@ pub fn routes(route: &mut Router) {
 
         route.middleware(RequireVerifiedEmail).group(|route| {
             route.get("/dashboard", dashboard::show);
+
+            resource!(workspaces::{create, store, show});
+            resource!(workspaces::channels::{store, show}).scope_bindings();
+            resource!(workspaces::members::{index, store});
         });
     });
 

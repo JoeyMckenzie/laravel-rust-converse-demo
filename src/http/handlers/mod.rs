@@ -6,3 +6,4 @@ pub mod registrations;
 pub mod sessions;
 pub mod verification_links;
 pub mod welcome;
+pub mod workspaces;
