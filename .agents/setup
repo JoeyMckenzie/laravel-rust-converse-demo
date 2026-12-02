@@ -9,6 +9,7 @@ RUSTFS_KEY=rustfsadmin
 RUSTFS_BUCKET=laravel
 PG_VERSION=18
 MAILPIT_VERSION=v1.34.1
+BACKLOG_VERSION=1.57.4
 
 step() {
 	local started=$SECONDS
@@ -51,6 +52,14 @@ install_mailpit() {
 	if [ "$(mailpit version 2>/dev/null | awk '{print $2}')" != "$MAILPIT_VERSION" ]; then
 		curl -fsSL "https://github.com/axllent/mailpit/releases/download/$MAILPIT_VERSION/mailpit-linux-amd64.tar.gz" |
 			sudo tar -xz -C /usr/local/bin mailpit
+	fi
+}
+
+# Backlog.md for the task board service and the MCP server in .mcp.json. It's global rather than a devDependency,
+# so Laravel Cloud's `npm ci` doesn't download it...
+install_backlog() {
+	if [ "$(backlog --version 2>/dev/null)" != "$BACKLOG_VERSION" ]; then
+		npm install --global --no-audit --no-fund "backlog.md@$BACKLOG_VERSION"
 	fi
 }
 
@@ -138,6 +147,7 @@ step "Postgres" configure_postgres
 step "Redis" configure_redis
 step "RustFS" configure_rustfs
 step "Mailpit" install_mailpit
+step "Backlog.md" install_backlog
 step "Rust toolchain" install_rust
 step "Node dependencies and assets" install_node_dependencies
 step "App build and migrations" prepare_app

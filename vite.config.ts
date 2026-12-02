@@ -28,7 +28,14 @@ export default defineConfig({
         printWidth: 120,
         tabWidth: 4,
         singleQuote: true,
-        ignorePatterns: ['**/*.md', 'resources/views/**', 'astryx-themes.ts', 'src/themes/**', 'themes/**'],
+        ignorePatterns: [
+            '**/*.md',
+            'resources/views/**',
+            'astryx-themes.ts',
+            'src/themes/**',
+            'themes/**',
+            '.backlog/**',
+        ],
     },
     plugins: lazyPlugins(() => [
         // Vitest runs Vite's dev server to transform tests, which the Laravel plugin refuses to start under CI. The
