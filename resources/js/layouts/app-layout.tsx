@@ -8,6 +8,7 @@ import type { ReactNode } from 'react';
 import { Brand } from '@/components/brand';
 import { FlashBanner } from '@/components/flash-banner';
 import { UserFooter } from '@/components/user-footer';
+import { dashboard } from '@/routes';
 
 interface Props {
     title: string;
@@ -23,7 +24,7 @@ const AppLayout = ({ title, children }: Props) => {
                 sideNav={
                     <SideNav header={<Brand />} footer={<UserFooter />}>
                         <SideNavSection title="Converse" isHeaderHidden>
-                            <SideNavItem label="Workspaces" href="/dashboard" isSelected />
+                            <SideNavItem label="Workspaces" href={dashboard.show().url} isSelected />
                         </SideNavSection>
                     </SideNav>
                 }

@@ -6,6 +6,7 @@ import { router, useForm } from '@inertiajs/react';
 import { AuthLayout } from '@/layouts/auth-layout';
 
 import type { VerifyEmailProps } from '@/types/generated';
+import { emailVerification, sessions } from '@/routes';
 
 const VerifyEmail = ({ email }: VerifyEmailProps) => {
     const form = useForm({});
@@ -21,9 +22,9 @@ const VerifyEmail = ({ email }: VerifyEmailProps) => {
                     label="Resend verification email"
                     width="100%"
                     isLoading={form.processing}
-                    onClick={() => form.post('/verify-email')}
+                    onClick={() => form.submit(emailVerification.store())}
                 />
-                <Button variant="ghost" label="Log out" width="100%" onClick={() => router.delete('/logout')} />
+                <Button variant="ghost" label="Log out" width="100%" onClick={() => router.visit(sessions.destroy())} />
             </VStack>
         </AuthLayout>
     );

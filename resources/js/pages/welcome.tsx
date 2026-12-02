@@ -10,6 +10,7 @@ import laravel from '../../images/laravel.svg';
 import sky from '../../images/sky.webp';
 
 import type { WelcomeProps } from '@/types/generated';
+import { dashboard, registrations, sessions } from '@/routes';
 
 const docs = 'https://laravel.com/rust/docs';
 
@@ -64,11 +65,11 @@ const Welcome = ({ laravelVersion }: WelcomeProps) => {
 
             <HStack gap={2} xstyle={styles.nav}>
                 {auth.user ? (
-                    <Button variant="primary" label="Dashboard" href="/dashboard" />
+                    <Button variant="primary" label="Dashboard" href={dashboard.show().url} />
                 ) : (
                     <>
-                        <Button variant="ghost" label="Log in" href="/login" />
-                        <Button variant="primary" label="Register" href="/register" />
+                        <Button variant="ghost" label="Log in" href={sessions.create().url} />
+                        <Button variant="primary" label="Register" href={registrations.create().url} />
                     </>
                 )}
             </HStack>

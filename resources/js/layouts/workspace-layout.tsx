@@ -15,6 +15,7 @@ import { errorStatus } from '@/components/form';
 import { FlashBanner } from '@/components/flash-banner';
 import { UserFooter } from '@/components/user-footer';
 import type { ChannelSummary, Counts, NewChannel, WorkspaceSummary } from '@/types/generated';
+import { dashboard, workspaces } from '@/routes';
 
 interface Props {
     title: string;
@@ -68,7 +69,7 @@ const WorkspaceLayout = (props: Props) => {
         header,
         children,
     } = props;
-    const base = `/workspaces/${workspace.slug}`;
+    const params = { workspace: workspace.slug };
     const [addingChannel, setAddingChannel] = useState(false);
 
     return (
@@ -79,7 +80,9 @@ const WorkspaceLayout = (props: Props) => {
                     <SideNav
                         header={<SideNavHeading heading={workspace.name} />}
                         footer={<UserFooter />}
-                        topContent={<Button variant="ghost" size="sm" label="Switch workspace" href="/dashboard" />}
+                        topContent={
+                            <Button variant="ghost" size="sm" label="Switch workspace" href={dashboard.show().url} />
+                        }
                     >
                         <SideNavSection
                             title="Channels"
@@ -93,12 +96,14 @@ const WorkspaceLayout = (props: Props) => {
                                 />
                             }
                         >
-                            {addingChannel && <NewChannelForm base={base} onCreated={() => setAddingChannel(false)} />}
+                            {addingChannel && (
+                                <NewChannelForm workspace={workspace.slug} onCreated={() => setAddingChannel(false)} />
+                            )}
                             {channels.map((channel) => (
                                 <SideNavItem
                                     key={channel.id}
                                     label={`# ${channel.name}`}
-                                    href={`${base}/channels/${channel.id}`}
+                                    href={workspaces.channels.show({ ...params, channel: channel.id }).url}
                                     isSelected={channel.id === activeChannelId}
                                     endContent={
                                         unread[channel.id] ? (
@@ -109,7 +114,11 @@ const WorkspaceLayout = (props: Props) => {
                             ))}
                         </SideNavSection>
                         <SideNavSection title="Workspace">
-                            <SideNavItem label="Members" href={`${base}/members`} isSelected={activeMembers} />
+                            <SideNavItem
+                                label="Members"
+                                href={workspaces.members.index(params).url}
+                                isSelected={activeMembers}
+                            />
                         </SideNavSection>
                     </SideNav>
                 }
@@ -126,12 +135,12 @@ const WorkspaceLayout = (props: Props) => {
     );
 };
 
-const NewChannelForm = ({ base, onCreated }: { base: string; onCreated: () => void }) => {
+const NewChannelForm = ({ workspace, onCreated }: { workspace: string; onCreated: () => void }) => {
     const form = useForm<Required<NewChannel>>({ name: '', topic: '' });
 
     function submit(event: FormEvent) {
         event.preventDefault();
-        form.post(`${base}/channels`, { onSuccess: onCreated });
+        form.submit(workspaces.channels.store({ workspace }), { onSuccess: onCreated });
     }
 
     return (

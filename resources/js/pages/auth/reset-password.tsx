@@ -5,6 +5,7 @@ import { AuthForm, errorStatus } from '@/components/form';
 import { AuthLayout } from '@/layouts/auth-layout';
 
 import type { ResetPassword as ResetPasswordForm, ResetPasswordProps } from '@/types/generated';
+import { newPasswords } from '@/routes';
 
 const ResetPassword = ({ token, email }: ResetPasswordProps) => {
     const form = useForm<ResetPasswordForm & { password_confirmation: string }>({
@@ -20,7 +21,9 @@ const ResetPassword = ({ token, email }: ResetPasswordProps) => {
                 submitLabel="Reset password"
                 processing={form.processing}
                 onSubmit={() =>
-                    form.post('/reset-password', { onError: () => form.reset('password', 'password_confirmation') })
+                    form.submit(newPasswords.store(), {
+                        onError: () => form.reset('password', 'password_confirmation'),
+                    })
                 }
             >
                 <TextInput

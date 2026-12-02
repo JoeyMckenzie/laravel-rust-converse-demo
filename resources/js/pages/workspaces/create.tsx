@@ -9,13 +9,14 @@ import type { FormEvent } from 'react';
 import { errorStatus } from '@/components/form';
 import { AppLayout } from '@/layouts/app-layout';
 import type { NewWorkspace } from '@/types/generated';
+import { dashboard, workspaces } from '@/routes';
 
 const Create = () => {
     const form = useForm<NewWorkspace>({ name: '' });
 
     function submit(event: FormEvent) {
         event.preventDefault();
-        form.post('/workspaces');
+        form.submit(workspaces.store());
     }
 
     return (
@@ -40,7 +41,7 @@ const Create = () => {
                                 label="Create workspace"
                                 isLoading={form.processing}
                             />
-                            <Button variant="ghost" label="Cancel" href="/dashboard" />
+                            <Button variant="ghost" label="Cancel" href={dashboard.show().url} />
                         </HStack>
                     </VStack>
                 </form>

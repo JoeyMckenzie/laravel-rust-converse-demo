@@ -5,6 +5,8 @@ import { Text } from '@astryxdesign/core/Text';
 import { VStack } from '@astryxdesign/core/VStack';
 import { router, usePage } from '@inertiajs/react';
 
+import { sessions } from '@/routes';
+
 const UserFooter = () => {
     const { user } = usePage().props.auth;
 
@@ -23,7 +25,7 @@ const UserFooter = () => {
                     {user.email}
                 </Text>
             </VStack>
-            <Button label="Log out" variant="ghost" size="sm" onClick={() => router.delete('/logout')} />
+            <Button label="Log out" variant="ghost" size="sm" onClick={() => router.visit(sessions.destroy())} />
         </HStack>
     );
 };

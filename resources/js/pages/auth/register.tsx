@@ -6,6 +6,7 @@ import { useForm } from '@inertiajs/react';
 import { AuthForm, errorStatus } from '@/components/form';
 import { AuthLayout } from '@/layouts/auth-layout';
 import type { SignUp } from '@/types/generated';
+import { registrations, sessions } from '@/routes';
 
 const Register = () => {
     const form = useForm<SignUp & { password_confirmation: string }>({
@@ -21,11 +22,13 @@ const Register = () => {
                 submitLabel="Create account"
                 processing={form.processing}
                 onSubmit={() =>
-                    form.post('/register', { onError: () => form.reset('password', 'password_confirmation') })
+                    form.submit(registrations.store(), {
+                        onError: () => form.reset('password', 'password_confirmation'),
+                    })
                 }
                 footer={
                     <Text color="secondary" justify="center" as="p">
-                        Already have an account? <Link href="/login">Log in</Link>
+                        Already have an account? <Link href={sessions.create().url}>Log in</Link>
                     </Text>
                 }
             >

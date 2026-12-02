@@ -7,6 +7,7 @@ import { useForm } from '@inertiajs/react';
 import { AuthForm, errorStatus } from '@/components/form';
 import { AuthLayout } from '@/layouts/auth-layout';
 import type { Login as LoginForm } from '@/types/generated';
+import { passwordResetLinks, registrations, sessions } from '@/routes';
 
 const Login = () => {
     const form = useForm<Required<LoginForm>>({ email: '', password: '', remember: false });
@@ -16,10 +17,10 @@ const Login = () => {
             <AuthForm
                 submitLabel="Log in"
                 processing={form.processing}
-                onSubmit={() => form.post('/login', { onError: () => form.reset('password') })}
+                onSubmit={() => form.submit(sessions.store(), { onError: () => form.reset('password') })}
                 footer={
                     <Text color="secondary" justify="center" as="p">
-                        New here? <Link href="/register">Create an account</Link>
+                        New here? <Link href={registrations.create().url}>Create an account</Link>
                     </Text>
                 }
             >
@@ -47,7 +48,7 @@ const Login = () => {
                     value={form.data.remember}
                     onChange={(checked) => form.setData('remember', checked)}
                 />
-                <Link href="/forgot-password">Forgot your password?</Link>
+                <Link href={passwordResetLinks.create().url}>Forgot your password?</Link>
             </AuthForm>
         </AuthLayout>
     );

@@ -11,6 +11,8 @@ import type { ReactNode } from 'react';
 
 import { Brand } from '@/components/brand';
 
+import { welcome } from '@/routes';
+
 interface Props {
     title: string;
     description: string;
@@ -37,7 +39,7 @@ const AuthLayout = ({ title, description, children }: Props) => {
         <>
             <Head title={title} />
             <div {...stylex.props(styles.page)}>
-                <Link href="/" color="inherit">
+                <Link href={welcome.show().url} color="inherit">
                     <Brand />
                 </Link>
                 <Card width={400} maxWidth="100%" padding={8} elevation="low">
