@@ -1,6 +1,6 @@
 # Laravel for Rust Application
 
-This is a full-stack Laravel for Rust application with an Inertia + React + TypeScript + Tailwind frontend.
+This is a full-stack Laravel for Rust application with an Inertia + React + TypeScript frontend built with Astryx components and StyleX.
 
 ## Project Layout
 

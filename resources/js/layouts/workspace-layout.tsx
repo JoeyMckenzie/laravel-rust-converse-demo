@@ -1,6 +1,18 @@
-import { Form, Head, Link, usePage } from '@inertiajs/react';
-import { useState, type ReactNode } from 'react';
+import { AppShell } from '@astryxdesign/core/AppShell';
+import { Button } from '@astryxdesign/core/Button';
+import { Icon } from '@astryxdesign/core/Icon';
+import { IconButton } from '@astryxdesign/core/IconButton';
+import { SideNav, SideNavHeading, SideNavItem, SideNavSection } from '@astryxdesign/core/SideNav';
+import { TextInput } from '@astryxdesign/core/TextInput';
+import { VStack } from '@astryxdesign/core/VStack';
+import { colorVars, spacingVars } from '@astryxdesign/core/theme/tokens.stylex';
+import { Head, useForm } from '@inertiajs/react';
+import * as stylex from '@stylexjs/stylex';
+import { useState, type FormEvent, type ReactNode, type SVGProps } from 'react';
 
+import { errorStatus } from '@/components/form';
+import { FlashBanner } from '@/components/flash-banner';
+import { UserFooter } from '@/components/user-footer';
 import type { Channel, Workspace } from '@/types/models';
 
 interface Props {
@@ -8,134 +20,124 @@ interface Props {
     workspace: Workspace;
     channels: Channel[];
     activeChannelId?: number;
+    activeMembers?: boolean;
     header: ReactNode;
     children: ReactNode;
 }
 
-const WorkspaceLayout = ({ title, workspace, channels, activeChannelId, header, children }: Props) => {
-    const { props, flash } = usePage();
-    const { auth } = props;
-    const [addingChannel, setAddingChannel] = useState(false);
+const styles = stylex.create({
+    header: {
+        borderBottomColor: colorVars['--color-border'],
+        borderBottomStyle: 'solid',
+        borderBottomWidth: 1,
+        paddingBlock: spacingVars['--spacing-3'],
+        paddingInline: spacingVars['--spacing-6'],
+    },
+    body: {
+        flexGrow: 1,
+        padding: spacingVars['--spacing-6'],
+    },
+    addChannel: {
+        paddingInline: spacingVars['--spacing-2'],
+        paddingBlockEnd: spacingVars['--spacing-2'],
+    },
+});
+
+const WorkspaceLayout = (props: Props) => {
+    const { title, workspace, channels, activeChannelId, activeMembers = false, header, children } = props;
     const base = `/workspaces/${workspace.slug}`;
+    const [addingChannel, setAddingChannel] = useState(false);
 
     return (
         <>
             <Head title={`${title} · ${workspace.name}`} />
-            <div className="flex h-screen bg-white">
-                <aside className="flex w-64 shrink-0 flex-col bg-zinc-900 text-zinc-300">
-                    <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
-                        <span className="truncate font-semibold text-white">{workspace.name}</span>
-                        <Link href="/dashboard" className="text-xs text-zinc-400 hover:text-white">
-                            Switch
-                        </Link>
-                    </div>
-
-                    <nav className="flex-1 overflow-y-auto px-2 py-3 text-sm">
-                        <div className="flex items-center justify-between px-2 pb-1 text-xs font-medium tracking-wide text-zinc-500 uppercase">
-                            Channels
-                            <button
-                                type="button"
-                                onClick={() => setAddingChannel((adding) => !adding)}
-                                aria-label="Add a channel"
-                                aria-expanded={addingChannel}
-                                className="rounded px-1 text-base leading-none text-zinc-400 hover:bg-white/10 hover:text-white"
-                            >
-                                +
-                            </button>
-                        </div>
-
-                        {addingChannel && (
-                            <Form
-                                action={`${base}/channels`}
-                                method="post"
-                                onSuccess={() => setAddingChannel(false)}
-                                className="mx-1 mb-2 flex flex-col gap-1.5"
-                            >
-                                {({ errors, processing }) => (
-                                    <>
-                                        <input
-                                            name="name"
-                                            placeholder="new-channel"
-                                            aria-label="Channel name"
-                                            autoFocus
-                                            className="rounded bg-white/10 px-2 py-1 text-sm text-white placeholder:text-zinc-500 focus:ring-2 focus:ring-indigo-500 focus:outline-none"
-                                        />
-                                        <input
-                                            name="topic"
-                                            placeholder="Topic (optional)"
-                                            aria-label="Channel topic"
-                                            className="rounded bg-white/10 px-2 py-1 text-sm text-white placeholder:text-zinc-500 focus:ring-2 focus:ring-indigo-500 focus:outline-none"
-                                        />
-                                        {(errors.name || errors.topic) && (
-                                            <p className="text-xs text-red-400">{errors.name ?? errors.topic}</p>
-                                        )}
-                                        <button
-                                            type="submit"
-                                            disabled={processing}
-                                            className="rounded bg-indigo-600 px-2 py-1 text-xs font-semibold text-white hover:bg-indigo-500 disabled:opacity-60"
-                                        >
-                                            Create channel
-                                        </button>
-                                    </>
-                                )}
-                            </Form>
-                        )}
-
-                        <ul className="flex flex-col gap-0.5">
+            <AppShell
+                sideNav={
+                    <SideNav
+                        header={<SideNavHeading heading={workspace.name} />}
+                        footer={<UserFooter />}
+                        topContent={<Button variant="ghost" size="sm" label="Switch workspace" href="/dashboard" />}
+                    >
+                        <SideNavSection
+                            title="Channels"
+                            endContent={
+                                <IconButton
+                                    icon={<Icon icon={PlusIcon} />}
+                                    label="Add a channel"
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => setAddingChannel((adding) => !adding)}
+                                />
+                            }
+                        >
+                            {addingChannel && <NewChannelForm base={base} onCreated={() => setAddingChannel(false)} />}
                             {channels.map((channel) => (
-                                <li key={channel.id}>
-                                    <Link
-                                        href={`${base}/channels/${channel.id}`}
-                                        className={`block rounded px-2 py-1 ${
-                                            channel.id === activeChannelId
-                                                ? 'bg-indigo-600 text-white'
-                                                : 'hover:bg-white/10 hover:text-white'
-                                        }`}
-                                    >
-                                        <span className="text-zinc-500"># </span>
-                                        {channel.name}
-                                    </Link>
-                                </li>
+                                <SideNavItem
+                                    key={channel.id}
+                                    label={`# ${channel.name}`}
+                                    href={`${base}/channels/${channel.id}`}
+                                    isSelected={channel.id === activeChannelId}
+                                />
                             ))}
-                        </ul>
-
-                        <Link
-                            href={`${base}/members`}
-                            className="mt-4 block rounded px-2 py-1 hover:bg-white/10 hover:text-white"
-                        >
-                            Members
-                        </Link>
-                    </nav>
-
-                    {auth.user && (
-                        <div className="border-t border-white/10 px-4 py-3 text-sm">
-                            <p className="font-medium text-white">{auth.user.name}</p>
-                            <Link
-                                href="/logout"
-                                method="delete"
-                                as="button"
-                                className="text-xs text-zinc-400 hover:text-white hover:underline"
-                            >
-                                Log out
-                            </Link>
-                        </div>
-                    )}
-                </aside>
-
-                <main className="flex min-w-0 flex-1 flex-col">
-                    <header className="border-b border-zinc-200 px-6 py-3">{header}</header>
-                    {typeof flash.toast === 'string' && (
-                        <div
-                            role="status"
-                            className="mx-6 mt-4 rounded-md bg-green-50 px-3 py-2 text-sm text-green-700"
-                        >
-                            {flash.toast}
-                        </div>
-                    )}
-                    <div className="flex-1 overflow-y-auto px-6 py-4">{children}</div>
-                </main>
-            </div>
+                        </SideNavSection>
+                        <SideNavSection title="Workspace">
+                            <SideNavItem label="Members" href={`${base}/members`} isSelected={activeMembers} />
+                        </SideNavSection>
+                    </SideNav>
+                }
+            >
+                <header {...stylex.props(styles.header)}>{header}</header>
+                <VStack gap={4} xstyle={styles.body}>
+                    <FlashBanner />
+                    {children}
+                </VStack>
+            </AppShell>
         </>
+    );
+};
+
+const NewChannelForm = ({ base, onCreated }: { base: string; onCreated: () => void }) => {
+    const form = useForm({ name: '', topic: '' });
+
+    function submit(event: FormEvent) {
+        event.preventDefault();
+        form.post(`${base}/channels`, { onSuccess: onCreated });
+    }
+
+    return (
+        <form onSubmit={submit} noValidate {...stylex.props(styles.addChannel)}>
+            <VStack gap={2}>
+                <TextInput
+                    label="Channel name"
+                    size="sm"
+                    placeholder="new-channel"
+                    htmlName="name"
+                    hasAutoFocus
+                    value={form.data.name}
+                    onChange={(value) => form.setData('name', value)}
+                    status={errorStatus(form.errors.name)}
+                    statusVariant="detached"
+                />
+                <TextInput
+                    label="Topic"
+                    size="sm"
+                    isOptional
+                    htmlName="topic"
+                    value={form.data.topic}
+                    onChange={(value) => form.setData('topic', value)}
+                    status={errorStatus(form.errors.topic)}
+                />
+                <Button type="submit" variant="primary" size="sm" label="Create channel" isLoading={form.processing} />
+            </VStack>
+        </form>
+    );
+};
+
+const PlusIcon = (props: SVGProps<SVGSVGElement>) => {
+    return (
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" {...props}>
+            <path d="M10 4v12M4 10h12" />
+        </svg>
     );
 };
 

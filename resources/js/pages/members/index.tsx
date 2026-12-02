@@ -1,8 +1,23 @@
-import { Form } from '@inertiajs/react';
+import { Avatar } from '@astryxdesign/core/Avatar';
+import { Badge } from '@astryxdesign/core/Badge';
+import { Button } from '@astryxdesign/core/Button';
+import { Card } from '@astryxdesign/core/Card';
+import { Heading } from '@astryxdesign/core/Heading';
+import { HStack } from '@astryxdesign/core/HStack';
+import { List, ListItem } from '@astryxdesign/core/List';
+import { TextInput } from '@astryxdesign/core/TextInput';
+import { VStack } from '@astryxdesign/core/VStack';
+import { useForm } from '@inertiajs/react';
+import * as stylex from '@stylexjs/stylex';
+import type { FormEvent } from 'react';
 
-import { Field, SubmitButton } from '@/components/form';
+import { errorStatus } from '@/components/form';
 import { WorkspaceLayout } from '@/layouts/workspace-layout';
 import type { Channel, Member, Workspace } from '@/types/models';
+
+const styles = stylex.create({
+    noShrink: { flexShrink: 0 },
+});
 
 interface Props {
     workspace: Workspace & { members: Member[] };
@@ -16,55 +31,62 @@ const Index = ({ workspace, channels, canAddMembers }: Props) => {
             title="Members"
             workspace={workspace}
             channels={channels}
-            header={<h1 className="font-semibold text-zinc-900">Members</h1>}
+            activeMembers
+            header={<Heading level={1}>Members</Heading>}
         >
-            <div className="flex max-w-2xl flex-col gap-6">
-                {canAddMembers && (
-                    <Form
-                        action={`/workspaces/${workspace.slug}/members`}
-                        method="post"
-                        resetOnSuccess
-                        className="flex items-end gap-3 rounded-lg border border-zinc-200 p-4"
-                    >
-                        {({ errors, processing }) => (
-                            <>
-                                <div className="flex-1">
-                                    <Field
-                                        label="Add someone by email"
-                                        name="email"
-                                        type="email"
-                                        placeholder="teammate@example.com"
-                                        required
-                                        error={errors.email}
-                                    />
-                                </div>
-                                <SubmitButton disabled={processing}>Add member</SubmitButton>
-                            </>
-                        )}
-                    </Form>
-                )}
-
-                <ul className="divide-y divide-zinc-200 rounded-lg border border-zinc-200">
-                    {workspace.members.map((member) => (
-                        <li key={member.id} className="flex items-center justify-between px-4 py-3">
-                            <div>
-                                <p className="font-medium text-zinc-900">{member.name}</p>
-                                <p className="text-sm text-zinc-500">{member.email}</p>
-                            </div>
-                            <span
-                                className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-                                    member.join.role === 'owner'
-                                        ? 'bg-indigo-50 text-indigo-700'
-                                        : 'bg-zinc-100 text-zinc-600'
-                                }`}
-                            >
-                                {member.join.role === 'owner' ? 'Owner' : 'Member'}
-                            </span>
-                        </li>
-                    ))}
-                </ul>
-            </div>
+            <VStack gap={4} maxWidth={640}>
+                {canAddMembers && <AddMemberForm slug={workspace.slug} />}
+                <Card padding={0}>
+                    <List>
+                        {workspace.members.map((member) => (
+                            <ListItem
+                                key={member.id}
+                                label={member.name}
+                                description={member.email}
+                                startContent={<Avatar name={member.name} size="sm" tooltip={false} />}
+                                endContent={<Badge label={member.join.role === 'owner' ? 'Owner' : 'Member'} />}
+                            />
+                        ))}
+                    </List>
+                </Card>
+            </VStack>
         </WorkspaceLayout>
+    );
+};
+
+const AddMemberForm = ({ slug }: { slug: string }) => {
+    const form = useForm({ email: '' });
+
+    function submit(event: FormEvent) {
+        event.preventDefault();
+        form.post(`/workspaces/${slug}/members`, { onSuccess: () => form.reset() });
+    }
+
+    return (
+        <Card>
+            <form onSubmit={submit} noValidate>
+                <HStack gap={3} align="end">
+                    <TextInput
+                        label="Add someone by email"
+                        type="email"
+                        placeholder="teammate@example.com"
+                        htmlName="email"
+                        width="100%"
+                        value={form.data.email}
+                        onChange={(value) => form.setData('email', value)}
+                        status={errorStatus(form.errors.email)}
+                        statusVariant="detached"
+                    />
+                    <Button
+                        type="submit"
+                        variant="primary"
+                        label="Add member"
+                        isLoading={form.processing}
+                        xstyle={styles.noShrink}
+                    />
+                </HStack>
+            </form>
+        </Card>
     );
 };
 

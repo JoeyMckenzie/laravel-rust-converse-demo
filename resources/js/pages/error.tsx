@@ -1,3 +1,9 @@
+import { Center } from '@astryxdesign/core/Center';
+import { HStack } from '@astryxdesign/core/HStack';
+import { Text } from '@astryxdesign/core/Text';
+import { colorVars, spacingVars } from '@astryxdesign/core/theme/tokens.stylex';
+import * as stylex from '@stylexjs/stylex';
+
 interface Props {
     error: {
         status: number;
@@ -5,18 +11,29 @@ interface Props {
     };
 }
 
+const styles = stylex.create({
+    page: {
+        backgroundColor: colorVars['--color-background-body'],
+        minHeight: '100dvh',
+    },
+    status: {
+        borderInlineEndColor: colorVars['--color-border'],
+        borderInlineEndStyle: 'solid',
+        borderInlineEndWidth: 1,
+        paddingInlineEnd: spacingVars['--spacing-4'],
+    },
+});
+
 const Error = ({ error }: Props) => {
     return (
-        <>
-            <div className="flex min-h-screen items-center justify-center bg-white px-6 text-[#1b1b18]">
-                <main className="flex items-center gap-4 text-[#706f6c]">
-                    <span className="border-r border-[#1b1b18]/10 pr-4 text-lg font-medium text-[#1b1b18]">
-                        {error.status}
-                    </span>
-                    <p className="text-sm">{error.message}</p>
-                </main>
-            </div>
-        </>
+        <Center xstyle={styles.page}>
+            <HStack gap={4} align="center">
+                <Text size="lg" weight="medium" xstyle={styles.status}>
+                    {error.status}
+                </Text>
+                <Text color="secondary">{error.message}</Text>
+            </HStack>
+        </Center>
     );
 };
 

@@ -1,36 +1,49 @@
-import { Form, Link } from '@inertiajs/react';
+import { Button } from '@astryxdesign/core/Button';
+import { Card } from '@astryxdesign/core/Card';
+import { HStack } from '@astryxdesign/core/HStack';
+import { TextInput } from '@astryxdesign/core/TextInput';
+import { VStack } from '@astryxdesign/core/VStack';
+import { useForm } from '@inertiajs/react';
+import type { FormEvent } from 'react';
 
-import { Field, SubmitButton } from '@/components/form';
+import { errorStatus } from '@/components/form';
 import { AppLayout } from '@/layouts/app-layout';
 
 const Create = () => {
+    const form = useForm({ name: '' });
+
+    function submit(event: FormEvent) {
+        event.preventDefault();
+        form.post('/workspaces');
+    }
+
     return (
         <AppLayout title="Create a workspace">
-            <Form
-                action="/workspaces"
-                method="post"
-                className="flex max-w-md flex-col gap-4 rounded-xl border border-zinc-200 bg-white p-6 shadow-sm"
-            >
-                {({ errors, processing }) => (
-                    <>
-                        <Field
+            <Card maxWidth={480}>
+                <form onSubmit={submit} noValidate>
+                    <VStack gap={4}>
+                        <TextInput
                             label="Workspace name"
-                            name="name"
+                            description="We'll create a #general channel and make you the owner."
                             placeholder="Acme Inc."
-                            autoFocus
-                            required
-                            error={errors.name}
+                            htmlName="name"
+                            hasAutoFocus
+                            value={form.data.name}
+                            onChange={(value) => form.setData('name', value)}
+                            status={errorStatus(form.errors.name)}
                         />
-                        <p className="text-sm text-zinc-500">We'll create a #general channel and make you the owner.</p>
-                        <div className="flex items-center gap-3">
-                            <SubmitButton disabled={processing}>Create workspace</SubmitButton>
-                            <Link href="/dashboard" className="text-sm text-zinc-500 hover:underline">
-                                Cancel
-                            </Link>
-                        </div>
-                    </>
-                )}
-            </Form>
+                        <HStack gap={2}>
+                            <Button
+                                type="submit"
+                                variant="primary"
+                                label="Create workspace"
+                                isLoading={form.processing}
+                            />
+                            <Button variant="ghost" label="Cancel" href="/dashboard" />
+                        </HStack>
+                    </VStack>
+                </form>
+            </Card>
         </AppLayout>
     );
 };

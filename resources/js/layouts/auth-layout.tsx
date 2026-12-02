@@ -1,5 +1,15 @@
-import { Head, Link, usePage } from '@inertiajs/react';
+import { Banner } from '@astryxdesign/core/Banner';
+import { Card } from '@astryxdesign/core/Card';
+import { Heading } from '@astryxdesign/core/Heading';
+import { Link } from '@astryxdesign/core/Link';
+import { Text } from '@astryxdesign/core/Text';
+import { VStack } from '@astryxdesign/core/VStack';
+import { colorVars, spacingVars } from '@astryxdesign/core/theme/tokens.stylex';
+import { Head, usePage } from '@inertiajs/react';
+import * as stylex from '@stylexjs/stylex';
 import type { ReactNode } from 'react';
+
+import { Brand } from '@/components/brand';
 
 interface Props {
     title: string;
@@ -7,27 +17,39 @@ interface Props {
     children: ReactNode;
 }
 
+const styles = stylex.create({
+    page: {
+        alignItems: 'center',
+        backgroundColor: colorVars['--color-background-body'],
+        display: 'flex',
+        flexDirection: 'column',
+        gap: spacingVars['--spacing-6'],
+        justifyContent: 'center',
+        minHeight: '100dvh',
+        padding: spacingVars['--spacing-6'],
+    },
+});
+
 const AuthLayout = ({ title, description, children }: Props) => {
     const { status } = usePage().props;
 
     return (
         <>
             <Head title={title} />
-            <div className="flex min-h-screen flex-col items-center justify-center bg-zinc-50 px-6 py-12">
-                <Link href="/" className="mb-8 flex items-center gap-2 text-lg font-semibold text-zinc-900">
-                    <span className="grid size-8 place-items-center rounded-lg bg-indigo-600 text-white">C</span>
-                    Converse
+            <div {...stylex.props(styles.page)}>
+                <Link href="/" color="inherit">
+                    <Brand />
                 </Link>
-                <main className="w-full max-w-sm rounded-xl border border-zinc-200 bg-white p-8 shadow-sm">
-                    <h1 className="text-xl font-semibold text-zinc-900">{title}</h1>
-                    <p className="mt-1 text-sm text-zinc-500">{description}</p>
-                    {status && (
-                        <div role="status" className="mt-4 rounded-md bg-green-50 px-3 py-2 text-sm text-green-700">
-                            {status}
-                        </div>
-                    )}
-                    <div className="mt-6">{children}</div>
-                </main>
+                <Card width={400} maxWidth="100%" padding={8} elevation="low">
+                    <VStack gap={6}>
+                        <VStack gap={1}>
+                            <Heading level={1}>{title}</Heading>
+                            <Text color="secondary">{description}</Text>
+                        </VStack>
+                        {status && <Banner status="success" title={status} />}
+                        {children}
+                    </VStack>
+                </Card>
             </div>
         </>
     );

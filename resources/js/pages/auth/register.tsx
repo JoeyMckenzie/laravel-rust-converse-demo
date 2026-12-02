@@ -1,56 +1,65 @@
-import { Form, Link } from '@inertiajs/react';
+import { Link } from '@astryxdesign/core/Link';
+import { Text } from '@astryxdesign/core/Text';
+import { TextInput } from '@astryxdesign/core/TextInput';
+import { useForm } from '@inertiajs/react';
 
-import { Field, SubmitButton } from '@/components/form';
+import { AuthForm, errorStatus } from '@/components/form';
 import { AuthLayout } from '@/layouts/auth-layout';
 
 const Register = () => {
+    const form = useForm({ name: '', email: '', password: '', password_confirmation: '' });
+
     return (
         <AuthLayout title="Create an account" description="Start a workspace and invite your team.">
-            <Form
-                action="/register"
-                method="post"
-                resetOnError={['password', 'password_confirmation']}
-                className="flex flex-col gap-4"
+            <AuthForm
+                submitLabel="Create account"
+                processing={form.processing}
+                onSubmit={() =>
+                    form.post('/register', { onError: () => form.reset('password', 'password_confirmation') })
+                }
+                footer={
+                    <Text color="secondary" justify="center" as="p">
+                        Already have an account? <Link href="/login">Log in</Link>
+                    </Text>
+                }
             >
-                {({ errors, processing }) => (
-                    <>
-                        <Field label="Name" name="name" autoComplete="name" autoFocus required error={errors.name} />
-                        <Field
-                            label="Email"
-                            name="email"
-                            type="email"
-                            autoComplete="username"
-                            required
-                            error={errors.email}
-                        />
-                        <Field
-                            label="Password"
-                            name="password"
-                            type="password"
-                            autoComplete="new-password"
-                            required
-                            error={errors.password}
-                        />
-                        <Field
-                            label="Confirm password"
-                            name="password_confirmation"
-                            type="password"
-                            autoComplete="new-password"
-                            required
-                            error={errors.password_confirmation}
-                        />
-                        <SubmitButton disabled={processing}>
-                            {processing ? 'Creating account…' : 'Create account'}
-                        </SubmitButton>
-                        <p className="text-center text-sm text-zinc-500">
-                            Already have an account?{' '}
-                            <Link href="/login" className="font-medium text-indigo-600 hover:underline">
-                                Log in
-                            </Link>
-                        </p>
-                    </>
-                )}
-            </Form>
+                <TextInput
+                    label="Name"
+                    htmlName="name"
+                    autoComplete="name"
+                    hasAutoFocus
+                    value={form.data.name}
+                    onChange={(value) => form.setData('name', value)}
+                    status={errorStatus(form.errors.name)}
+                />
+                <TextInput
+                    label="Email"
+                    type="email"
+                    htmlName="email"
+                    autoComplete="username"
+                    value={form.data.email}
+                    onChange={(value) => form.setData('email', value)}
+                    status={errorStatus(form.errors.email)}
+                />
+                <TextInput
+                    label="Password"
+                    type="password"
+                    htmlName="password"
+                    autoComplete="new-password"
+                    value={form.data.password}
+                    onChange={(value) => form.setData('password', value)}
+                    status={errorStatus(form.errors.password)}
+                />
+                <TextInput
+                    label="Confirm password"
+                    type="password"
+                    htmlName="password_confirmation"
+                    autoComplete="new-password"
+                    value={form.data.password_confirmation}
+                    onChange={(value) => form.setData('password_confirmation', value)}
+                    status={errorStatus(form.errors.password_confirmation)}
+                />
+            </AuthForm>
         </AuthLayout>
     );
 };

@@ -1,3 +1,7 @@
+import { EmptyState } from '@astryxdesign/core/EmptyState';
+import { Heading } from '@astryxdesign/core/Heading';
+import { Text } from '@astryxdesign/core/Text';
+
 import { WorkspaceLayout } from '@/layouts/workspace-layout';
 import type { Channel, Workspace } from '@/types/models';
 
@@ -16,15 +20,15 @@ const Show = ({ workspace, channels, channel }: Props) => {
             activeChannelId={channel.id}
             header={
                 <>
-                    <h1 className="font-semibold text-zinc-900"># {channel.name}</h1>
-                    {channel.topic && <p className="text-sm text-zinc-500">{channel.topic}</p>}
+                    <Heading level={1}># {channel.name}</Heading>
+                    {channel.topic && <Text color="secondary">{channel.topic}</Text>}
                 </>
             }
         >
-            <div className="flex h-full flex-col items-center justify-center text-center">
-                <p className="text-lg font-medium text-zinc-900">This is the start of #{channel.name}.</p>
-                <p className="mt-1 text-sm text-zinc-500">Messages arrive in the next phase.</p>
-            </div>
+            <EmptyState
+                title={`This is the start of #${channel.name}.`}
+                description="Messages arrive in the next phase."
+            />
         </WorkspaceLayout>
     );
 };

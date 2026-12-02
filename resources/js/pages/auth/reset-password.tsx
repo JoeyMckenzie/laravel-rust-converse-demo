@@ -1,6 +1,7 @@
-import { Form } from '@inertiajs/react';
+import { TextInput } from '@astryxdesign/core/TextInput';
+import { useForm } from '@inertiajs/react';
 
-import { Field, SubmitButton } from '@/components/form';
+import { AuthForm, errorStatus } from '@/components/form';
 import { AuthLayout } from '@/layouts/auth-layout';
 
 interface Props {
@@ -9,47 +10,46 @@ interface Props {
 }
 
 const ResetPassword = ({ token, email }: Props) => {
+    const form = useForm({ token, email, password: '', password_confirmation: '' });
+
     return (
         <AuthLayout title="Set a new password" description="Choose a new password for your account.">
-            <Form
-                action="/reset-password"
-                method="post"
-                resetOnError={['password', 'password_confirmation']}
-                className="flex flex-col gap-4"
+            <AuthForm
+                submitLabel="Reset password"
+                processing={form.processing}
+                onSubmit={() =>
+                    form.post('/reset-password', { onError: () => form.reset('password', 'password_confirmation') })
+                }
             >
-                {({ errors, processing }) => (
-                    <>
-                        <input type="hidden" name="token" value={token} />
-                        <Field
-                            label="Email"
-                            name="email"
-                            type="email"
-                            autoComplete="username"
-                            defaultValue={email}
-                            readOnly
-                            error={errors.email}
-                        />
-                        <Field
-                            label="New password"
-                            name="password"
-                            type="password"
-                            autoComplete="new-password"
-                            autoFocus
-                            required
-                            error={errors.password}
-                        />
-                        <Field
-                            label="Confirm new password"
-                            name="password_confirmation"
-                            type="password"
-                            autoComplete="new-password"
-                            required
-                            error={errors.password_confirmation}
-                        />
-                        <SubmitButton disabled={processing}>Reset password</SubmitButton>
-                    </>
-                )}
-            </Form>
+                <TextInput
+                    label="Email"
+                    type="email"
+                    htmlName="email"
+                    autoComplete="username"
+                    isReadOnly
+                    value={form.data.email}
+                    status={errorStatus(form.errors.email)}
+                />
+                <TextInput
+                    label="New password"
+                    type="password"
+                    htmlName="password"
+                    autoComplete="new-password"
+                    hasAutoFocus
+                    value={form.data.password}
+                    onChange={(value) => form.setData('password', value)}
+                    status={errorStatus(form.errors.password)}
+                />
+                <TextInput
+                    label="Confirm new password"
+                    type="password"
+                    htmlName="password_confirmation"
+                    autoComplete="new-password"
+                    value={form.data.password_confirmation}
+                    onChange={(value) => form.setData('password_confirmation', value)}
+                    status={errorStatus(form.errors.password_confirmation)}
+                />
+            </AuthForm>
         </AuthLayout>
     );
 };
