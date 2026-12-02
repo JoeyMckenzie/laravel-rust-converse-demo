@@ -7,6 +7,10 @@ import { defineConfig, lazyPlugins } from 'vite-plus';
 
 export default defineConfig({
     lint: {
+        // Listing plugins replaces Oxlint's defaults, so keep them alongside react.
+        plugins: ['eslint', 'typescript', 'unicorn', 'oxc', 'react'],
+        // The react plugin's correctness rules cover exhaustive-deps and jsx-key, but not this one.
+        rules: { 'react/rules-of-hooks': 'error' },
         ignorePatterns: [
             'public/**',
             'bootstrap/ssr/**',
