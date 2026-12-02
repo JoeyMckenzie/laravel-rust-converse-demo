@@ -40,6 +40,10 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 - Log with `tracing` macros and structured fields (`message.id = message.id`), not interpolated strings. Use `info` for domain events (a message posted, a workspace created), `debug` for internals (cache misses, uploads, SMTP hand-offs), and `warn` for suspicious but handled cases (failed logins). The `log_context` middleware already tags every request line, and the jobs it queues, with `user`, `workspace`, and `channel`, so don't repeat those. Read the logs with `amp orb service logs app` (or `queue`).
 - Keep tests straightforward and focused on app behavior. Write HTTP feature tests (`app.get`, `app.post`, etc.) with subsystem fakes (`queue::fake`, `mail::fake`, etc.), and test jobs, listeners, and scheduled logic directly in their own test files. Verify changes with real tests rather than throwaway scripts, and do not test framework behavior itself.
 
+## Tasks
+
+Track work in Backlog.md: tasks live in `.backlog/` with `CV-` IDs, grouped into milestones. Before starting, read `backlog://workflow/overview` from the `backlog` MCP server in `.mcp.json` (or run `backlog instructions overview`), find or create the task, and keep its status, plan, and acceptance criteria current. Edit tasks through the MCP server or the `backlog` CLI, not by hand. The `backlog` service serves the board in a portal.
+
 ## Skills
 
 Load the relevant skill under `.agents/skills/` when working on these areas:
