@@ -8,7 +8,7 @@ use laravel::storage;
 use laravel::time::Dates;
 
 use crate::jobs::GenerateThumbnail;
-use crate::models::{Channel, Message, User, Workspace};
+use crate::models::{Channel, ChannelRead, Message, User, Workspace};
 
 const CHATTER: [&str; 16] = [
     "Morning all! Coffee machine on 3 is fixed.",
@@ -29,6 +29,9 @@ const CHATTER: [&str; 16] = [
     "That bug from yesterday was a missing index. Fixed.",
 ];
 
+/// Channels the test user hasn't caught up on, so the demo opens with unread badges.
+const BEHIND_ON: [&str; 2] = ["engineering", "random"];
+
 /// Fills each Converse Demo channel with an afternoon of chatter, and every other channel with a
 /// few lines, then attaches a mockup and a spec so the thumbnail job has work to do.
 #[seeder]
@@ -44,7 +47,8 @@ pub async fn messages() -> laravel::Result<()> {
         }
     }
 
-    attach_samples().await
+    attach_samples().await?;
+    catch_up_the_test_user().await
 }
 
 async fn chatter(channel: &Channel, members: &[User], lines: usize) -> laravel::Result<()> {
@@ -117,4 +121,29 @@ fn gradient() -> image::ImageResult<Vec<u8>> {
     image.write_to(&mut png, ImageFormat::Png)?;
 
     Ok(png.into_inner())
+}
+
+async fn catch_up_the_test_user() -> laravel::Result<()> {
+    let tester = User::first_where(User::email.eq("test@example.com"))
+        .await?
+        .expect("the test user was seeded");
+
+    for workspace in tester.workspaces().query().get().await? {
+        for channel in workspace.channels().get().await? {
+            let behind = workspace.slug == "converse-demo" && BEHIND_ON.contains(&channel.name.as_str());
+            let seen: Vec<i64> = channel
+                .messages()
+                .order_by(Message::id.desc())
+                .offset(if behind { 4 } else { 0 })
+                .limit(1)
+                .pluck(Message::id)
+                .await?;
+
+            if let Some(&last_read) = seen.first() {
+                ChannelRead::record(&tester, &channel, last_read).await?;
+            }
+        }
+    }
+
+    Ok(())
 }

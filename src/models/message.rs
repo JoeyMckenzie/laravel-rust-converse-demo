@@ -20,6 +20,27 @@ pub struct Message {
     pub attachments: HasMany<Attachment>,
 }
 
+impl Message {
+    /// The lowercase handles this message @mentions, such as `ada` for "thanks @Ada!".
+    #[must_use]
+    pub fn mentions(&self) -> Vec<String> {
+        let mut handles: Vec<String> = self
+            .body
+            .split_whitespace()
+            .filter_map(|word| word.strip_prefix('@'))
+            .map(|handle| {
+                handle
+                    .trim_end_matches(|c: char| !(c.is_alphanumeric() || c == '_' || c == '-'))
+                    .to_lowercase()
+            })
+            .filter(|handle| !handle.is_empty())
+            .collect();
+        handles.sort();
+        handles.dedup();
+        handles
+    }
+}
+
 #[factory(Message)]
 pub struct MessageFactory;
 

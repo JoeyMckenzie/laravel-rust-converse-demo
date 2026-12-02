@@ -1,0 +1,13 @@
+{% extends "laravel::mail.message" %}
+{% import "laravel::mail.components" as mail %}
+
+{% block content %}
+    <h1>Hi {{ name }},</h1>
+    <p>{{ author }} mentioned you in <strong>#{{ channel }}</strong> in {{ workspace }}:</p>
+
+    {% call mail.panel() %}
+        {{ body }}
+    {% endcall %}
+
+    {{ mail.button("Open #" ~ channel, url) }}
+{% endblock %}

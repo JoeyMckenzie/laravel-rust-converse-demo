@@ -11,11 +11,12 @@ import type { ReactNode } from 'react';
 import { MessageAttachments } from '@/components/message-attachments';
 import { MessageComposer } from '@/components/message-composer';
 import { WorkspaceLayout } from '@/layouts/workspace-layout';
-import type { Channel, Message, Workspace } from '@/types/models';
+import type { Channel, Message, UnreadCounts, Workspace } from '@/types/models';
 
 interface Props {
     workspace: Workspace;
     channels: Channel[];
+    unread: UnreadCounts;
     channel: Channel;
     messages: Message[];
 }
@@ -40,7 +41,7 @@ const SentAt = ({ at }: { at: string }) => {
     );
 };
 
-const Show = ({ workspace, channels, channel, messages }: Props) => {
+const Show = ({ workspace, channels, channel, messages, unread }: Props) => {
     const me = usePage().props.auth.user?.id;
 
     return (
@@ -48,6 +49,7 @@ const Show = ({ workspace, channels, channel, messages }: Props) => {
             title={`#${channel.name}`}
             workspace={workspace}
             channels={channels}
+            unread={unread}
             activeChannelId={channel.id}
             fill
             header={

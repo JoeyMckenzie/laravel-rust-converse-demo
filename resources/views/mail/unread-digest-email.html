@@ -1,0 +1,13 @@
+{% extends "laravel::mail.message" %}
+{% import "laravel::mail.components" as mail %}
+
+{% block content %}
+    <h1>Hi {{ name }},</h1>
+    <p>You have {{ total }} unread messages waiting for you:</p>
+
+    {% call mail.panel() %}
+        {% for line in lines %}
+            <a href="{{ line.url }}">#{{ line.channel }}</a> in {{ line.workspace }}: {{ line.unread }} unread<br>
+        {% endfor %}
+    {% endcall %}
+{% endblock %}

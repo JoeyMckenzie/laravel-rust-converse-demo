@@ -2,6 +2,7 @@ use laravel::auth::{Authenticatable, MustVerifyEmail, RememberToken};
 use laravel::hash::PasswordHash;
 use laravel::mail::Address;
 use laravel::model::{BelongsToMany, Faker, IntoCreate, create, factory, model};
+use laravel::notification::ReceivesMail;
 use laravel::time::Timestamp;
 
 use crate::models::{Membership, Workspace};
@@ -22,6 +23,20 @@ pub struct User {
 
     #[belongs_to_many]
     pub workspaces: BelongsToMany<Workspace, Membership>,
+}
+
+impl User {
+    /// The name others use to @mention this user: their email address before the `@`.
+    #[must_use]
+    pub fn handle(&self) -> String {
+        self.email.split('@').next().unwrap_or_default().to_lowercase()
+    }
+}
+
+impl ReceivesMail for User {
+    fn mail_address(&self) -> Option<Address> {
+        Some(self.into())
+    }
 }
 
 impl From<&User> for Address {

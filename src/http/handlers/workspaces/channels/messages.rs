@@ -3,6 +3,7 @@ use laravel::http::UploadedFile;
 use laravel::model::create;
 use laravel::prelude::*;
 
+use crate::events::MessagePosted;
 use crate::http::handlers::workspaces::channels;
 use crate::jobs::GenerateThumbnail;
 use crate::models::{Channel, Message, User, Workspace, WorkspacePolicy};
@@ -50,7 +51,9 @@ pub async fn store(
             }
         }
 
-        Ok(message)
+        MessagePosted { message }.dispatch().await?;
+
+        Ok(())
     })
     .await?;
 

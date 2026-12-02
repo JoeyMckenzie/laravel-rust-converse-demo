@@ -21,7 +21,8 @@ async fn the_demo_seed_gives_the_test_user_a_workspace_they_own_and_one_they_can
     app.get("/workspaces/converse-demo/members")
         .acting_as(&tester)
         .await
-        .assert_ok();
+        .assert_inertia()
+        .has_count("unread", 2);
     app.get("/workspaces/bletchley-park")
         .acting_as(&tester)
         .await

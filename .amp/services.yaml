@@ -9,4 +9,14 @@ services:
             url: /
             title: App
     queue:
-        command: cargo run --quiet -- queue:work
+        # Links in queued mail use APP_URL, so point it at the app's portal once it has one...
+        command: APP_URL="$(jq -er '.links[0].url | rtrimstr("/")' .amp/portals/app.json 2>/dev/null || echo http://localhost:8000)" cargo run --quiet -- queue:work
+    scheduler:
+        command: cargo run --quiet -- schedule:work
+    mailpit:
+        # Catches every email the app sends over SMTP on 127.0.0.1:1025...
+        command: mailpit --smtp 127.0.0.1:1025 --listen 127.0.0.1:"$PORT"
+        health: /livez
+        portal:
+            url: /
+            title: Mailpit

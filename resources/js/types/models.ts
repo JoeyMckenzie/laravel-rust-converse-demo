@@ -36,3 +36,6 @@ export interface Message {
     user: { id: number; name: string };
     attachments: Attachment[];
 }
+
+/** Unread messages per channel ID; channels with nothing unread are absent. */
+export type UnreadCounts = Record<string, number>;

@@ -1,4 +1,5 @@
 import { AppShell } from '@astryxdesign/core/AppShell';
+import { Badge } from '@astryxdesign/core/Badge';
 import { Button } from '@astryxdesign/core/Button';
 import { Icon } from '@astryxdesign/core/Icon';
 import { IconButton } from '@astryxdesign/core/IconButton';
@@ -13,12 +14,13 @@ import { useState, type FormEvent, type ReactNode, type SVGProps } from 'react';
 import { errorStatus } from '@/components/form';
 import { FlashBanner } from '@/components/flash-banner';
 import { UserFooter } from '@/components/user-footer';
-import type { Channel, Workspace } from '@/types/models';
+import type { Channel, UnreadCounts, Workspace } from '@/types/models';
 
 interface Props {
     title: string;
     workspace: Workspace;
     channels: Channel[];
+    unread: UnreadCounts;
     activeChannelId?: number;
     activeMembers?: boolean;
     /** Size the body to the viewport so a child such as ChatLayout scrolls itself. */
@@ -59,6 +61,7 @@ const WorkspaceLayout = (props: Props) => {
         title,
         workspace,
         channels,
+        unread,
         activeChannelId,
         activeMembers = false,
         fill = false,
@@ -97,6 +100,11 @@ const WorkspaceLayout = (props: Props) => {
                                     label={`# ${channel.name}`}
                                     href={`${base}/channels/${channel.id}`}
                                     isSelected={channel.id === activeChannelId}
+                                    endContent={
+                                        unread[channel.id] ? (
+                                            <Badge label={unread[channel.id]} variant="info" />
+                                        ) : undefined
+                                    }
                                 />
                             ))}
                         </SideNavSection>

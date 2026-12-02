@@ -13,7 +13,7 @@ import type { FormEvent } from 'react';
 
 import { errorStatus } from '@/components/form';
 import { WorkspaceLayout } from '@/layouts/workspace-layout';
-import type { Channel, Member, Workspace } from '@/types/models';
+import type { Channel, Member, UnreadCounts, Workspace } from '@/types/models';
 
 const styles = stylex.create({
     noShrink: { flexShrink: 0 },
@@ -22,15 +22,17 @@ const styles = stylex.create({
 interface Props {
     workspace: Workspace & { members: Member[] };
     channels: Channel[];
+    unread: UnreadCounts;
     canAddMembers: boolean;
 }
 
-const Index = ({ workspace, channels, canAddMembers }: Props) => {
+const Index = ({ workspace, channels, canAddMembers, unread }: Props) => {
     return (
         <WorkspaceLayout
             title="Members"
             workspace={workspace}
             channels={channels}
+            unread={unread}
             activeMembers
             header={<Heading level={1}>Members</Heading>}
         >
