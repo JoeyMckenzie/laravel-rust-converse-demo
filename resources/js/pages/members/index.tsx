@@ -1,3 +1,4 @@
+import { Avatar } from '@astryxdesign/core/Avatar';
 import { Badge } from '@astryxdesign/core/Badge';
 import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
@@ -13,7 +14,7 @@ import type { FormEvent } from 'react';
 import { errorStatus } from '@/components/form';
 import { MemberAvatar } from '@/components/presence';
 import { WorkspaceLayout } from '@/layouts/workspace-layout';
-import type { Channel, Member, UnreadCounts, Workspace } from '@/types/models';
+import type { Channel, Invitation, Member, UnreadCounts, Workspace } from '@/types/models';
 import { workspaces } from '@/routes';
 
 const styles = stylex.create({
@@ -23,11 +24,14 @@ const styles = stylex.create({
 interface Props {
     workspace: Workspace & { members: Member[] };
     channels: Channel[];
+    invitations: Invitation[];
     unread: UnreadCounts;
     canAddMembers: boolean;
 }
 
-const Index = ({ workspace, channels, canAddMembers, unread }: Props) => {
+const expiryDate = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+
+const Index = ({ workspace, channels, invitations, canAddMembers, unread }: Props) => {
     return (
         <WorkspaceLayout
             title="Members"
@@ -52,6 +56,24 @@ const Index = ({ workspace, channels, canAddMembers, unread }: Props) => {
                         ))}
                     </List>
                 </Card>
+                {invitations.length > 0 && (
+                    <VStack gap={2}>
+                        <Heading level={2}>Pending invites</Heading>
+                        <Card padding={0}>
+                            <List>
+                                {invitations.map((invitation) => (
+                                    <ListItem
+                                        key={invitation.id}
+                                        label={invitation.email}
+                                        description={`Expires ${expiryDate.format(new Date(invitation.expires_at))}`}
+                                        startContent={<Avatar name={invitation.email} size="sm" tooltip={false} />}
+                                        endContent={<Badge label="Invited" />}
+                                    />
+                                ))}
+                            </List>
+                        </Card>
+                    </VStack>
+                )}
             </VStack>
         </WorkspaceLayout>
     );
@@ -70,7 +92,7 @@ const AddMemberForm = ({ slug }: { slug: string }) => {
             <form onSubmit={submit} noValidate>
                 <HStack gap={3} align="end">
                     <TextInput
-                        label="Add someone by email"
+                        label="Add or invite someone by email"
                         type="email"
                         placeholder="teammate@example.com"
                         htmlName="email"

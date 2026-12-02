@@ -4,7 +4,7 @@ use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 
-use crate::models::{Channel, User};
+use crate::models::{Channel, Invitation, User};
 
 #[model(route_key = "slug")]
 pub struct Workspace {
@@ -19,6 +19,8 @@ pub struct Workspace {
     pub owner: BelongsTo<User>,
     #[has_many]
     pub channels: HasMany<Channel>,
+    #[has_many]
+    pub invitations: HasMany<Invitation>,
     #[belongs_to_many]
     pub members: BelongsToMany<User, Membership>,
 }

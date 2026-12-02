@@ -68,3 +68,14 @@ export type UnreadCounts = Record<string, number>;
 export interface ScrollPage<T> {
     data: T[];
 }
+
+export interface Invitation {
+    id: number;
+    workspace_id: number;
+    inviter_id: number;
+    email: string;
+    expires_at: string;
+    accepted_at: string | null;
+    created_at: string;
+    updated_at: string;
+}

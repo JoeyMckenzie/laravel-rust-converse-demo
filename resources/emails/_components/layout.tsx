@@ -15,7 +15,15 @@ const htmlOnly = (children: ReactNode) => (
     </>
 );
 
-export const Layout = ({ preview, children }: { preview: string; children: ReactNode }) => (
+export const Layout = ({
+    preview,
+    reason = "You're getting this email because you have an account.",
+    children,
+}: {
+    preview: string;
+    reason?: string;
+    children: ReactNode;
+}) => (
     <Html lang="en">
         <Head />
         <Body style={{ backgroundColor: color.body, fontFamily: font.body, margin: 0, padding: '32px 12px' }}>
@@ -58,7 +66,7 @@ export const Layout = ({ preview, children }: { preview: string; children: React
                     {children}
                 </Section>
                 <Text style={{ color: color.textSecondary, fontSize: size.sm, margin: '20px 4px 0' }}>
-                    &copy; Converse. You're getting this email because you have an account.
+                    &copy; Converse. {reason}
                 </Text>
             </Container>
         </Body>

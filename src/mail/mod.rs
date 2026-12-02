@@ -31,3 +31,21 @@ pub struct UnreadDigestEmail {
     pub total: i64,
     pub lines: Vec<UnreadLine>,
 }
+
+#[derive(Mailable)]
+#[mail(subject = "{inviter} invited you to {workspace} on Converse")]
+pub struct InvitationEmail {
+    pub inviter: String,
+    pub workspace: String,
+    pub url: String,
+    pub expires: String,
+}
+
+#[derive(Mailable)]
+#[mail(subject = "Reminder: {inviter} invited you to {workspace} on Converse")]
+pub struct InvitationReminderEmail {
+    pub inviter: String,
+    pub workspace: String,
+    pub url: String,
+    pub expires: String,
+}

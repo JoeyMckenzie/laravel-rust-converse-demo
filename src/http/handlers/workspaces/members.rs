@@ -1,16 +1,17 @@
 use laravel::inertia::{self, Page, props};
-use laravel::model::joined;
+use laravel::model::{create, joined};
 use laravel::prelude::*;
 use laravel::validation::invalid;
 
-use crate::models::{Channel, Membership, Role, User, Workspace, WorkspacePolicy};
+use crate::models::{Channel, Invitation, Membership, Role, User, Workspace, WorkspacePolicy};
 use crate::unread;
+use crate::workflows::{InviteMember, acceptance};
 
 #[laravel::input]
 #[validate(authorize(WorkspacePolicy::add_member, route("workspace")))]
 pub struct NewMember {
     #[transform(lowercase)]
-    #[validate(required, email)]
+    #[validate(required, email, max_length(255))]
     email: String,
 }
 
@@ -20,18 +21,32 @@ pub async fn index(user: Authenticated<User>, mut workspace: Workspace) -> larav
     workspace.load(Workspace::members).await?;
     let channels = workspace.channels().order_by(Channel::name).get().await?;
     let can_add_members = user.can(WorkspacePolicy::add_member, &workspace).await?;
+    let invitations = if can_add_members {
+        workspace
+            .invitations()
+            .filter(Invitation::accepted_at.is_null() & Invitation::expires_at.is_future())
+            .order_by(Invitation::id)
+            .get()
+            .await?
+    } else {
+        Vec::new()
+    };
     let unread = unread::prop(&user, &workspace, None)?;
 
     Ok(inertia::render(
         "members/index",
-        props! { workspace, channels, unread => unread, canAddMembers => can_add_members },
+        props! { workspace, channels, invitations, unread => unread, canAddMembers => can_add_members },
     ))
 }
 
-pub async fn store(workspace: Workspace, Valid(form): Valid<NewMember>) -> laravel::Result<Redirect> {
+/// Adds someone who already has an account straight away, and invites anyone else by email.
+pub async fn store(
+    Authenticated(user): Authenticated<User>,
+    workspace: Workspace,
+    Valid(form): Valid<NewMember>,
+) -> laravel::Result<Redirect> {
     let Some(member) = User::first_where(User::email.eq(&form.email)).await? else {
-        tracing::debug!(email = %form.email, "No account to add as a member");
-        invalid!(email => "No Converse account uses that email yet.");
+        return invite(&user, &workspace, &form.email).await;
     };
 
     if workspace.has_member(&member).await? {
@@ -45,6 +60,41 @@ pub async fn store(workspace: Workspace, Valid(form): Valid<NewMember>) -> larav
     tracing::info!(member.id = member.id, "Member added");
 
     inertia::flash("toast", format!("Added {} to {}.", member.name, workspace.name))?;
+
+    Ok(Redirect::back())
+}
+
+async fn invite(inviter: &User, workspace: &Workspace, email: &str) -> laravel::Result<Redirect> {
+    let pending = workspace
+        .invitations()
+        .filter(Invitation::email.eq(email) & Invitation::accepted_at.is_null() & Invitation::expires_at.is_future())
+        .exists()
+        .await?;
+    if pending {
+        invalid!(email => "You've already invited them. Their invite is still pending.");
+    }
+
+    let invitation = create!(Invitation {
+        workspace,
+        inviter,
+        email,
+        expires_at: laravel::now().plus(7.days()).timestamp(),
+    })
+    .await?;
+
+    InviteMember {
+        invitation_id: invitation.id,
+    }
+    .start()
+    .claim(acceptance(invitation.id))
+    .attribute("workspace", &workspace.slug)
+    .await?;
+    tracing::info!(invitation.id = invitation.id, "Member invited");
+
+    inertia::flash(
+        "toast",
+        format!("Invited {email} to {}. Their link works for 7 days.", workspace.name),
+    )?;
 
     Ok(Redirect::back())
 }
