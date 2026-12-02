@@ -7,7 +7,7 @@ interface Props {
     children: ReactNode;
 }
 
-export default function AuthLayout({ title, description, children }: Props) {
+const AuthLayout = ({ title, description, children }: Props) => {
     const { status } = usePage().props;
 
     return (
@@ -31,4 +31,6 @@ export default function AuthLayout({ title, description, children }: Props) {
             </div>
         </>
     );
-}
+};
+
+export { AuthLayout };

@@ -1,8 +1,8 @@
 import { usePage } from '@inertiajs/react';
 
-import AppLayout from '@/layouts/app-layout';
+import { AppLayout } from '@/layouts/app-layout';
 
-export default function Dashboard() {
+const Dashboard = () => {
     const { auth } = usePage().props;
 
     return (
@@ -15,4 +15,6 @@ export default function Dashboard() {
             </div>
         </AppLayout>
     );
-}
+};
+
+export default Dashboard;

@@ -20,6 +20,8 @@ Put reusable components in `resources/js/components/`, layouts in `resources/js/
 
 Name every file and directory under `resources/js` in kebab-case, such as `layouts/app-layout.tsx` or `pages/auth/forgot-password.tsx`; components inside keep PascalCase names. Inertia page names follow the file path, so render them as `inertia::render("auth/forgot-password", ...)`.
 
+Define components as `const` arrow functions, such as `const AppLayout = ({ title, children }: Props) => { ... };`, and list a file's exports together at its end with `export { AppLayout };`. Use named exports and named imports everywhere; only Inertia pages keep a default export (`export default Login;`), because the page resolver needs one.
+
 ## Backend-to-Frontend Conventions
 
 - Render pages from `web` routes using `inertia::render("Resource/Page", props! { ... })`. Inertia routes must run `HandleInertiaRequests` (registered on the `web` middleware group in `src/app.rs`).

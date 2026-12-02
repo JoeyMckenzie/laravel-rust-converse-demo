@@ -1,9 +1,9 @@
 import { Form, Link } from '@inertiajs/react';
 
 import { Field, SubmitButton } from '@/components/form';
-import AuthLayout from '@/layouts/auth-layout';
+import { AuthLayout } from '@/layouts/auth-layout';
 
-export default function Register() {
+const Register = () => {
     return (
         <AuthLayout title="Create an account" description="Start a workspace and invite your team.">
             <Form
@@ -53,4 +53,6 @@ export default function Register() {
             </Form>
         </AuthLayout>
     );
-}
+};
+
+export default Register;

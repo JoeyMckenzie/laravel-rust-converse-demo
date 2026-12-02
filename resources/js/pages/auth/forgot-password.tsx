@@ -1,9 +1,9 @@
 import { Form, Link } from '@inertiajs/react';
 
 import { Field, SubmitButton } from '@/components/form';
-import AuthLayout from '@/layouts/auth-layout';
+import { AuthLayout } from '@/layouts/auth-layout';
 
-export default function ForgotPassword() {
+const ForgotPassword = () => {
     return (
         <AuthLayout title="Forgot your password?" description="Enter your email and we'll send you a reset link.">
             <Form action="/forgot-password" method="post" className="flex flex-col gap-4">
@@ -29,4 +29,6 @@ export default function ForgotPassword() {
             </Form>
         </AuthLayout>
     );
-}
+};
+
+export default ForgotPassword;

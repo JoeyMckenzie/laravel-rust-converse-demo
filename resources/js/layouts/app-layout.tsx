@@ -6,7 +6,7 @@ interface Props {
     children: ReactNode;
 }
 
-export default function AppLayout({ title, children }: Props) {
+const AppLayout = ({ title, children }: Props) => {
     const { auth, status } = usePage().props;
 
     return (
@@ -50,4 +50,6 @@ export default function AppLayout({ title, children }: Props) {
             </div>
         </>
     );
-}
+};
+
+export { AppLayout };

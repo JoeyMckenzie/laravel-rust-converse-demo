@@ -1,9 +1,9 @@
 import { Form, Link } from '@inertiajs/react';
 
 import { Field, SubmitButton } from '@/components/form';
-import AuthLayout from '@/layouts/auth-layout';
+import { AuthLayout } from '@/layouts/auth-layout';
 
-export default function Login() {
+const Login = () => {
     return (
         <AuthLayout title="Log in" description="Welcome back. Log in to your workspaces.">
             <Form action="/login" method="post" resetOnError={['password']} className="flex flex-col gap-4">
@@ -47,4 +47,6 @@ export default function Login() {
             </Form>
         </AuthLayout>
     );
-}
+};
+
+export default Login;

@@ -5,7 +5,7 @@ interface Props {
     };
 }
 
-export default function Error({ error }: Props) {
+const Error = ({ error }: Props) => {
     return (
         <>
             <div className="flex min-h-screen items-center justify-center bg-white px-6 text-[#1b1b18]">
@@ -18,4 +18,6 @@ export default function Error({ error }: Props) {
             </div>
         </>
     );
-}
+};
+
+export default Error;

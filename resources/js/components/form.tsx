@@ -1,11 +1,11 @@
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from 'react';
 
-export function Field({
+const Field = ({
     label,
     error,
     aside,
     ...input
-}: InputHTMLAttributes<HTMLInputElement> & { label: string; name: string; error?: string; aside?: ReactNode }) {
+}: InputHTMLAttributes<HTMLInputElement> & { label: string; name: string; error?: string; aside?: ReactNode }) => {
     return (
         <div className="flex flex-col gap-1.5">
             <div className="flex items-baseline justify-between">
@@ -23,9 +23,9 @@ export function Field({
             {error && <p className="text-sm text-red-600">{error}</p>}
         </div>
     );
-}
+};
 
-export function SubmitButton({ children, ...button }: ButtonHTMLAttributes<HTMLButtonElement>) {
+const SubmitButton = ({ children, ...button }: ButtonHTMLAttributes<HTMLButtonElement>) => {
     return (
         <button
             type="submit"
@@ -35,4 +35,6 @@ export function SubmitButton({ children, ...button }: ButtonHTMLAttributes<HTMLB
             {children}
         </button>
     );
-}
+};
+
+export { Field, SubmitButton };

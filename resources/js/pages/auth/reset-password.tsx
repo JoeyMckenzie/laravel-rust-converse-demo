@@ -1,14 +1,14 @@
 import { Form } from '@inertiajs/react';
 
 import { Field, SubmitButton } from '@/components/form';
-import AuthLayout from '@/layouts/auth-layout';
+import { AuthLayout } from '@/layouts/auth-layout';
 
 interface Props {
     token: string;
     email: string;
 }
 
-export default function ResetPassword({ token, email }: Props) {
+const ResetPassword = ({ token, email }: Props) => {
     return (
         <AuthLayout title="Set a new password" description="Choose a new password for your account.">
             <Form
@@ -52,4 +52,6 @@ export default function ResetPassword({ token, email }: Props) {
             </Form>
         </AuthLayout>
     );
-}
+};
+
+export default ResetPassword;

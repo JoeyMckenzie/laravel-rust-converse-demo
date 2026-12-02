@@ -1,13 +1,13 @@
 import { Form, Link } from '@inertiajs/react';
 
 import { SubmitButton } from '@/components/form';
-import AuthLayout from '@/layouts/auth-layout';
+import { AuthLayout } from '@/layouts/auth-layout';
 
 interface Props {
     email: string;
 }
 
-export default function VerifyEmail({ email }: Props) {
+const VerifyEmail = ({ email }: Props) => {
     return (
         <AuthLayout title="Verify your email" description={`We sent a verification link to ${email}.`}>
             <div className="flex flex-col gap-4">
@@ -28,4 +28,6 @@ export default function VerifyEmail({ email }: Props) {
             </div>
         </AuthLayout>
     );
-}
+};
+
+export default VerifyEmail;

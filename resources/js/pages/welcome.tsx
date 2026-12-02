@@ -10,7 +10,7 @@ interface Props {
 
 const docs = 'https://laravel.com/rust/docs';
 
-export default function Welcome({ laravelVersion }: Props) {
+const Welcome = ({ laravelVersion }: Props) => {
     const { auth } = usePage().props;
 
     return (
@@ -56,10 +56,10 @@ export default function Welcome({ laravelVersion }: Props) {
             </div>
         </>
     );
-}
+};
 
 /** Draws the WebGPU terrain, keeping the sky image for browsers without WebGPU. */
-function Terrain() {
+const Terrain = () => {
     const canvas = useRef<HTMLCanvasElement>(null);
     const [rendering, setRendering] = useState(false);
 
@@ -93,4 +93,6 @@ function Terrain() {
             <canvas ref={canvas} aria-hidden className="pointer-events-none absolute inset-0 size-full" />
         </>
     );
-}
+};
+
+export default Welcome;
