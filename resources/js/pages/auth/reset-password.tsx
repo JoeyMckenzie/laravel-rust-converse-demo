@@ -4,6 +4,8 @@ import { useForm } from '@inertiajs/react';
 import { AuthForm, errorStatus } from '@/components/form';
 import { AuthLayout } from '@/layouts/auth-layout';
 
+import { newPasswords } from '@/routes';
+
 interface Props {
     token: string;
     email: string;
@@ -18,7 +20,9 @@ const ResetPassword = ({ token, email }: Props) => {
                 submitLabel="Reset password"
                 processing={form.processing}
                 onSubmit={() =>
-                    form.post('/reset-password', { onError: () => form.reset('password', 'password_confirmation') })
+                    form.submit(newPasswords.store(), {
+                        onError: () => form.reset('password', 'password_confirmation'),
+                    })
                 }
             >
                 <TextInput

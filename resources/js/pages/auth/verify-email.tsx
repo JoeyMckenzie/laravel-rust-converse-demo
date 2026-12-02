@@ -4,6 +4,7 @@ import { VStack } from '@astryxdesign/core/VStack';
 import { router, useForm } from '@inertiajs/react';
 
 import { AuthLayout } from '@/layouts/auth-layout';
+import { emailVerification, sessions } from '@/routes';
 
 interface Props {
     email: string;
@@ -23,9 +24,9 @@ const VerifyEmail = ({ email }: Props) => {
                     label="Resend verification email"
                     width="100%"
                     isLoading={form.processing}
-                    onClick={() => form.post('/verify-email')}
+                    onClick={() => form.submit(emailVerification.store())}
                 />
-                <Button variant="ghost" label="Log out" width="100%" onClick={() => router.delete('/logout')} />
+                <Button variant="ghost" label="Log out" width="100%" onClick={() => router.visit(sessions.destroy())} />
             </VStack>
         </AuthLayout>
     );

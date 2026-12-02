@@ -14,6 +14,7 @@ import type { FormEvent } from 'react';
 import { errorStatus } from '@/components/form';
 import { WorkspaceLayout } from '@/layouts/workspace-layout';
 import type { Channel, Member, UnreadCounts, Workspace } from '@/types/models';
+import { workspaces } from '@/routes';
 
 const styles = stylex.create({
     noShrink: { flexShrink: 0 },
@@ -61,7 +62,7 @@ const AddMemberForm = ({ slug }: { slug: string }) => {
 
     function submit(event: FormEvent) {
         event.preventDefault();
-        form.post(`/workspaces/${slug}/members`, { onSuccess: () => form.reset() });
+        form.submit(workspaces.members.store({ workspace: slug }), { onSuccess: () => form.reset() });
     }
 
     return (

@@ -1,8 +1,19 @@
+export interface User {
+    id: number;
+    name: string;
+    email: string;
+    email_verified_at: string | null;
+    created_at: string;
+    updated_at: string;
+}
+
 export interface Workspace {
     id: number;
     name: string;
     slug: string;
     owner_id: number;
+    created_at: string;
+    updated_at: string;
 }
 
 export interface Channel {
@@ -10,13 +21,12 @@ export interface Channel {
     workspace_id: number;
     name: string;
     topic: string | null;
+    created_at: string;
+    updated_at: string;
 }
 
-export interface Member {
-    id: number;
-    name: string;
-    email: string;
-    join: { role: 'owner' | 'member'; created_at: string };
+export interface Member extends User {
+    join: { role: 'owner' | 'member'; created_at: string; updated_at: string };
 }
 
 export interface Attachment {
@@ -25,6 +35,8 @@ export interface Attachment {
     name: string;
     content_type: string | null;
     size: number;
+    created_at: string;
+    updated_at: string;
 }
 
 export interface Message {
@@ -33,7 +45,8 @@ export interface Message {
     user_id: number;
     body: string;
     created_at: string;
-    user: { id: number; name: string };
+    updated_at: string;
+    user: User;
     attachments: Attachment[];
 }
 

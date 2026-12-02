@@ -5,13 +5,14 @@ import { List, ListItem } from '@astryxdesign/core/List';
 
 import { AppLayout } from '@/layouts/app-layout';
 import type { Workspace } from '@/types/models';
+import { workspaces as workspaceRoutes } from '@/routes';
 
 interface Props {
     workspaces: (Workspace & { members_count: number; channels_count: number })[];
 }
 
 const Dashboard = ({ workspaces }: Props) => {
-    const create = <Button variant="primary" label="Create a workspace" href="/workspaces/create" />;
+    const create = <Button variant="primary" label="Create a workspace" href={workspaceRoutes.create().url} />;
 
     if (workspaces.length === 0) {
         return (
@@ -36,7 +37,7 @@ const Dashboard = ({ workspaces }: Props) => {
                             key={workspace.id}
                             label={workspace.name}
                             description={`${workspace.channels_count} channels · ${workspace.members_count} members`}
-                            href={`/workspaces/${workspace.slug}`}
+                            href={workspaceRoutes.show({ workspace: workspace.slug }).url}
                         />
                     ))}
                 </List>

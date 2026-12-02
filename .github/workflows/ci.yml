@@ -78,6 +78,38 @@ jobs:
             - name: Build assets
               run: npm run build
 
+    routes:
+        name: Route helpers
+        runs-on: ubuntu-latest
+        env:
+            CARGO_TERM_COLOR: always
+            CARGO_INCREMENTAL: 0
+            CARGO_BUILD_BUILD_DIR: '{workspace-root}/target'
+        steps:
+            - uses: actions/checkout@v7
+
+            - uses: dtolnay/rust-toolchain@stable
+
+            - uses: Swatinem/rust-cache@v2
+              with:
+                  cache-on-failure: true
+
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 24
+                  cache: npm
+
+            - name: Install dependencies
+              run: npm ci
+
+            - name: Check route helpers are current
+              run: |
+                  npm run routes:generate
+                  git diff --exit-code resources/js/routes.ts || {
+                      echo '::error::resources/js/routes.ts is stale. Run `npm run routes:generate` and commit the result.'
+                      exit 1
+                  }
+
     e2e:
         name: End-to-end
         runs-on: ubuntu-latest

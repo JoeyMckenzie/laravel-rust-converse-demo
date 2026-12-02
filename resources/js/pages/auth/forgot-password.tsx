@@ -5,6 +5,7 @@ import { useForm } from '@inertiajs/react';
 
 import { AuthForm, errorStatus } from '@/components/form';
 import { AuthLayout } from '@/layouts/auth-layout';
+import { passwordResetLinks, sessions } from '@/routes';
 
 const ForgotPassword = () => {
     const form = useForm({ email: '' });
@@ -14,10 +15,10 @@ const ForgotPassword = () => {
             <AuthForm
                 submitLabel="Email reset link"
                 processing={form.processing}
-                onSubmit={() => form.post('/forgot-password')}
+                onSubmit={() => form.submit(passwordResetLinks.store())}
                 footer={
                     <Text justify="center" as="p">
-                        <Link href="/login">Back to log in</Link>
+                        <Link href={sessions.create().url}>Back to log in</Link>
                     </Text>
                 }
             >
