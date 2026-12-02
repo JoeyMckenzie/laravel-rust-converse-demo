@@ -25,8 +25,8 @@ interface Props {
 const time = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
 const styles = stylex.create({
-    name: { display: 'block', paddingBlockEnd: spacingVars['--spacing-1'] },
-    sentAt: { display: 'block', paddingBlockStart: spacingVars['--spacing-1'] },
+    name: { display: 'block', paddingBlockEnd: spacingVars['--spacing-3'] },
+    sentAt: { display: 'block', paddingBlockStart: spacingVars['--spacing-2'] },
 });
 
 // The bubble's name and metadata slots sit flush against it; a little air keeps them readable.
@@ -75,7 +75,7 @@ const Show = ({ workspace, channels, channel, messages, unread }: Props) => {
                 }
             >
                 {messages.length > 0 && (
-                    <ChatMessageList density="spacious">
+                    <ChatMessageList density="balanced">
                         {messages.map((message) => (
                             <ChatMessage
                                 key={message.id}

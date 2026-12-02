@@ -15,6 +15,8 @@ export default defineConfig({
             'test-results/**',
             'playwright-report/**',
             'astryx-themes.ts',
+            'src/themes/**',
+            'themes/**',
         ],
         options: { denyWarnings: true, typeAware: true, typeCheck: true },
     },
@@ -22,7 +24,7 @@ export default defineConfig({
         printWidth: 120,
         tabWidth: 4,
         singleQuote: true,
-        ignorePatterns: ['**/*.md', 'resources/views/**', 'astryx-themes.ts'],
+        ignorePatterns: ['**/*.md', 'resources/views/**', 'astryx-themes.ts', 'src/themes/**', 'themes/**'],
     },
     plugins: lazyPlugins(() => [
         laravel({

@@ -1,3 +1,7 @@
+/* StyleX names classes by property and value, so ours can share a name with an Astryx class; keeping
+   our layers under astryx-theme stops them outranking theme part overrides... */
+@layer reset, astryx-base, priority1, priority2, priority3, priority4, priority5, astryx-theme;
+
 @import '@astryxdesign/core/reset.css';
 @import '@astryxdesign/core/astryx.css';
 
