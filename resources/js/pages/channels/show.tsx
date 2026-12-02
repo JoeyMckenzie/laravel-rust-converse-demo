@@ -3,7 +3,10 @@ import { ChatLayout, ChatMessage, ChatMessageBubble, ChatMessageList } from '@as
 import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { Heading } from '@astryxdesign/core/Heading';
 import { Text } from '@astryxdesign/core/Text';
+import { spacingVars } from '@astryxdesign/core/theme/tokens.stylex';
 import { usePage } from '@inertiajs/react';
+import * as stylex from '@stylexjs/stylex';
+import type { ReactNode } from 'react';
 
 import { MessageAttachments } from '@/components/message-attachments';
 import { MessageComposer } from '@/components/message-composer';
@@ -18,6 +21,24 @@ interface Props {
 }
 
 const time = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+
+const styles = stylex.create({
+    name: { display: 'block', paddingBlockEnd: spacingVars['--spacing-1'] },
+    sentAt: { display: 'block', paddingBlockStart: spacingVars['--spacing-1'] },
+});
+
+// The bubble's name and metadata slots sit flush against it; a little air keeps them readable.
+const SenderName = ({ children }: { children: ReactNode }) => {
+    return <span {...stylex.props(styles.name)}>{children}</span>;
+};
+
+const SentAt = ({ at }: { at: string }) => {
+    return (
+        <span {...stylex.props(styles.sentAt)}>
+            <Text type="supporting">{time.format(new Date(at))}</Text>
+        </span>
+    );
+};
 
 const Show = ({ workspace, channels, channel, messages }: Props) => {
     const me = usePage().props.auth.user?.id;
@@ -51,7 +72,7 @@ const Show = ({ workspace, channels, channel, messages }: Props) => {
                 }
             >
                 {messages.length > 0 && (
-                    <ChatMessageList>
+                    <ChatMessageList density="spacious">
                         {messages.map((message) => (
                             <ChatMessage
                                 key={message.id}
@@ -60,8 +81,8 @@ const Show = ({ workspace, channels, channel, messages }: Props) => {
                             >
                                 {message.body !== '' && (
                                     <ChatMessageBubble
-                                        name={message.user.name}
-                                        metadata={time.format(new Date(message.created_at))}
+                                        name={<SenderName>{message.user.name}</SenderName>}
+                                        metadata={<SentAt at={message.created_at} />}
                                     >
                                         {message.body}
                                     </ChatMessageBubble>
@@ -69,7 +90,11 @@ const Show = ({ workspace, channels, channel, messages }: Props) => {
                                 {message.attachments.length > 0 && (
                                     <ChatMessageBubble
                                         variant="ghost"
-                                        name={message.body === '' ? message.user.name : undefined}
+                                        name={
+                                            message.body === '' ? (
+                                                <SenderName>{message.user.name}</SenderName>
+                                            ) : undefined
+                                        }
                                     >
                                         <MessageAttachments attachments={message.attachments} />
                                     </ChatMessageBubble>
