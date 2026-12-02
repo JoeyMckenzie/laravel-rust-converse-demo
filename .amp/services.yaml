@@ -1,6 +1,9 @@
 services:
     app:
         command: SERVER_PORT="$PORT" APP_URL="$PUBLIC_URL" cargo run
+        env:
+            # The portal terminates TLS and forwards the original scheme and client address...
+            TRUSTED_PROXIES: '*'
         health: /up
         portal:
             url: /

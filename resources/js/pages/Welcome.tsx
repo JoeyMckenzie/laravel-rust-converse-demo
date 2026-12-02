@@ -1,3 +1,4 @@
+import { Link, usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 
 import laravel from '../../images/laravel.svg';
@@ -10,10 +11,32 @@ interface Props {
 const docs = 'https://laravel.com/rust/docs';
 
 export default function Welcome({ laravelVersion }: Props) {
+    const { auth } = usePage().props;
+
     return (
         <>
             <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-white text-[#706f6c]">
                 <Terrain />
+
+                <nav className="absolute top-6 right-6 flex items-center gap-2 text-sm">
+                    {auth.user ? (
+                        <Link href="/dashboard" className="rounded-md bg-zinc-900 px-4 py-1.5 font-medium text-white">
+                            Dashboard
+                        </Link>
+                    ) : (
+                        <>
+                            <Link href="/login" className="rounded-md px-4 py-1.5 font-medium text-zinc-700">
+                                Log in
+                            </Link>
+                            <Link
+                                href="/register"
+                                className="rounded-md bg-zinc-900 px-4 py-1.5 font-medium text-white"
+                            >
+                                Register
+                            </Link>
+                        </>
+                    )}
+                </nav>
 
                 <footer className="absolute inset-x-0 bottom-6 flex items-center justify-center gap-4">
                     <img
