@@ -1,0 +1,9 @@
+services:
+    app:
+        command: SERVER_PORT="$PORT" APP_URL="$PUBLIC_URL" cargo run
+        health: /up
+        portal:
+            url: /
+            title: App
+    queue:
+        command: cargo run --quiet -- queue:work
