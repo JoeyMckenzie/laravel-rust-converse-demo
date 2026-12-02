@@ -52,3 +52,5 @@ npm run check         # Vite Plus lint/format check
 npm run build         # Production frontend build
 npm run build:ssr     # Production client + SSR build
 ```
+
+`npm run check` runs Oxfmt and Oxlint through Vite Plus, configured in the `fmt` and `lint` blocks of `vite.config.ts`; don't add separate `.oxlintrc`/`.oxfmtrc` files or ESLint/Prettier. Lint includes Oxlint's React rules (rules of hooks, exhaustive deps, `jsx-key`), and warnings fail the check, so fix hook dependencies instead of silencing them. `npm run check:fix` applies formatting and safe fixes.
