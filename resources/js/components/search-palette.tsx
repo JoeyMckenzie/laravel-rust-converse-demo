@@ -28,7 +28,10 @@ const SearchPalette = ({ workspace, channels }: { workspace: Workspace; channels
         () => ({
             search(query: string) {
                 const terms = query.trim();
-                if (terms === '') return [];
+                if (terms === '') {
+                    return [];
+                }
+
                 const matching = channels
                     .filter((channel) => channel.name.includes(terms.toLowerCase()))
                     .map((channel) => ({ id: `channel:${channel.id}`, label: `# ${channel.name}` }));
