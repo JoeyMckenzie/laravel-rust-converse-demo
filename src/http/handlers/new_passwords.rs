@@ -26,7 +26,7 @@ pub struct ResetLink {
 
 #[laravel::auth::page(reset_password)]
 pub async fn create(Params(token): Params<String>, Query(ResetLink { email }): Query<ResetLink>) -> Page {
-    inertia::render("auth/ResetPassword", props! { token, email })
+    inertia::render("auth/reset-password", props! { token, email })
 }
 
 pub async fn store(passwords: Passwords<User>, Valid(form): Valid<ResetPassword>) -> laravel::Result<Redirect> {

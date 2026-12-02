@@ -18,7 +18,7 @@ impl inertia::Middleware for HandleInertiaRequests {
     }
 
     fn error_page(&self) -> Option<&str> {
-        Some("Error")
+        Some("error")
     }
 
     fn configure(&self, config: inertia::Config) -> inertia::Config {

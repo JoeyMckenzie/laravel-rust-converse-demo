@@ -22,7 +22,7 @@ pub struct Login {
 
 #[laravel::auth::page(login)]
 pub async fn create() -> Page {
-    inertia::render("auth/Login", ())
+    inertia::render("auth/login", ())
 }
 
 pub async fn store(auth: Auth<User>, login: ValidRequest<Login>) -> laravel::Result<Redirect> {

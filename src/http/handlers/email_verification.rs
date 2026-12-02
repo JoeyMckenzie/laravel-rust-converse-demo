@@ -11,7 +11,7 @@ pub async fn show(user: Authenticated<User>) -> Response {
         return Redirect::intended(dashboard::show, ()).into_response();
     }
 
-    inertia::render("auth/VerifyEmail", props! { email => &user.email }).into_response()
+    inertia::render("auth/verify-email", props! { email => &user.email }).into_response()
 }
 
 pub async fn store(user: Authenticated<User>, verification: EmailVerification<User>) -> laravel::Result<Redirect> {

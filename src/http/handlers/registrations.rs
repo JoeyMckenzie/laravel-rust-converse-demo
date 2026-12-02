@@ -20,7 +20,7 @@ pub struct SignUp {
 }
 
 pub async fn create() -> Page {
-    inertia::render("auth/Register", ())
+    inertia::render("auth/register", ())
 }
 
 pub async fn store(

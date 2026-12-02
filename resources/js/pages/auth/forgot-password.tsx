@@ -1,7 +1,7 @@
 import { Form, Link } from '@inertiajs/react';
 
 import { Field, SubmitButton } from '@/components/form';
-import AuthLayout from '@/layouts/AuthLayout';
+import AuthLayout from '@/layouts/auth-layout';
 
 export default function ForgotPassword() {
     return (

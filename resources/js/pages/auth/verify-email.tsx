@@ -1,7 +1,7 @@
 import { Form, Link } from '@inertiajs/react';
 
 import { SubmitButton } from '@/components/form';
-import AuthLayout from '@/layouts/AuthLayout';
+import AuthLayout from '@/layouts/auth-layout';
 
 interface Props {
     email: string;

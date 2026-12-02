@@ -13,7 +13,7 @@ pub struct ForgotPassword {
 }
 
 pub async fn create() -> Page {
-    inertia::render("auth/ForgotPassword", ())
+    inertia::render("auth/forgot-password", ())
 }
 
 pub async fn store(passwords: Passwords<User>, Valid(form): Valid<ForgotPassword>) -> laravel::Result<Redirect> {

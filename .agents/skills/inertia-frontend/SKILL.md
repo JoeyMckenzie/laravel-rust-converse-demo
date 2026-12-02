@@ -10,13 +10,15 @@ Consult `<docs>/inertia.md` (via `.agents/skills/writing-laravel-rust-apps/scrip
 ## Layout
 
 - `resources/js/app.tsx` — Inertia client entry point.
-- `resources/js/pages/` — Page components matching `inertia::render("Posts/Index", ...)` → `resources/js/pages/Posts/Index.tsx`.
-- `resources/js/pages/Error.tsx` — Custom Inertia error page.
+- `resources/js/pages/` — Page components matching `inertia::render("posts/index", ...)` → `resources/js/pages/posts/index.tsx`.
+- `resources/js/pages/error.tsx` — Custom Inertia error page.
 - `resources/views/app.html` — Root HTML template.
 - `resources/css/app.css` — Tailwind CSS v4 entry point.
 - `src/http/middleware/handle_inertia_requests.rs` — Shared props, root view, error page, and asset versioning.
 
 Put reusable components in `resources/js/components/`, layouts in `resources/js/layouts/`, and shared types in `resources/js/types/`. Keep types used by only one page in the page file.
+
+Name every file and directory under `resources/js` in kebab-case, such as `layouts/app-layout.tsx` or `pages/auth/forgot-password.tsx`; components inside keep PascalCase names. Inertia page names follow the file path, so render them as `inertia::render("auth/forgot-password", ...)`.
 
 ## Backend-to-Frontend Conventions
 

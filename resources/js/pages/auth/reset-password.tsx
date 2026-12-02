@@ -1,7 +1,7 @@
 import { Form } from '@inertiajs/react';
 
 import { Field, SubmitButton } from '@/components/form';
-import AuthLayout from '@/layouts/AuthLayout';
+import AuthLayout from '@/layouts/auth-layout';
 
 interface Props {
     token: string;
