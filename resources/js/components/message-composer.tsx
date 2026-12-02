@@ -63,7 +63,9 @@ const MessageComposer = ({ action, channelName, onType, activity }: Props) => {
                 value={body}
                 onChange={(value) => {
                     setBody(value);
-                    if (value !== '') onType?.();
+                    if (value !== '') {
+                        onType?.();
+                    }
                 }}
                 onSubmit={submit}
                 isDisabled={processing}

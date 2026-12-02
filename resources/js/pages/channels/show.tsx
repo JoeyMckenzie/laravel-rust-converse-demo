@@ -96,7 +96,10 @@ const useLiveChannel = (channel: Channel, me: SharedUser | null) => {
     }, [subscription, stopTyping]);
 
     const announceTyping = () => {
-        if (!me || Date.now() - lastWhisper.current < TYPING_RESEND) return;
+        if (!me || Date.now() - lastWhisper.current < TYPING_RESEND) {
+            return;
+        }
+
         lastWhisper.current = Date.now();
         subscription()?.whisper('typing', { id: me.id, name: me.name } satisfies Typist);
     };
@@ -105,9 +108,18 @@ const useLiveChannel = (channel: Channel, me: SharedUser | null) => {
 };
 
 function typingText(typists: Typist[]) {
-    if (typists.length === 0) return null;
-    if (typists.length === 1) return `${typists[0].name} is typing…`;
-    if (typists.length === 2) return `${typists[0].name} and ${typists[1].name} are typing…`;
+    if (typists.length === 0) {
+        return null;
+    }
+
+    if (typists.length === 1) {
+        return `${typists[0].name} is typing…`;
+    }
+
+    if (typists.length === 2) {
+        return `${typists[0].name} and ${typists[1].name} are typing…`;
+    }
+
     return 'Several people are typing…';
 }
 

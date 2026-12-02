@@ -48,7 +48,9 @@ const MemberAvatar = ({ user }: { user: { id: number; name: string } }) => {
 /** Warns when the live connection drops; Echo keeps retrying on its own. */
 const ConnectionBanner = () => {
     const status = useConnectionStatus();
-    if (status === 'connected' || status === 'connecting') return null;
+    if (status === 'connected' || status === 'connecting') {
+        return null;
+    }
 
     return (
         <Banner
