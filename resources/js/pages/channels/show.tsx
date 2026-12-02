@@ -105,6 +105,7 @@ const useLiveChannel = (channel: Channel, me: SharedUser | null) => {
         ({ message }) => change(message.id, message),
         [channel.id, change],
     );
+
     useEcho<{ message_id: number }>(
         `channels.${channel.id}`,
         'MessageDeleted',
