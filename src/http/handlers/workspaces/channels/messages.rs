@@ -27,6 +27,12 @@ pub async fn store(
     let mut uploads = Vec::with_capacity(form.files.len());
     for file in &form.files {
         let path = file.store(format!("attachments/{}", channel.id)).await?;
+        tracing::debug!(
+            %path,
+            bytes = file.size(),
+            content_type = file.content_type(),
+            "Attachment uploaded to storage"
+        );
         uploads.push((file, path));
     }
 
@@ -36,6 +42,13 @@ pub async fn store(
             body: form.body.as_deref().unwrap_or_default(),
         })
         .await?;
+
+        tracing::info!(
+            message.id = message.id,
+            attachments = uploads.len(),
+            mentions = message.mentions().len(),
+            "Message posted"
+        );
 
         for (file, path) in &uploads {
             let attachment = create!(message.attachments() {
@@ -47,6 +60,7 @@ pub async fn store(
             .await?;
 
             if attachment.is_image() {
+                tracing::debug!(attachment.id = attachment.id, "Queueing a thumbnail");
                 GenerateThumbnail { attachment }.dispatch().await?;
             }
         }

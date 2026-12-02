@@ -29,6 +29,11 @@ pub async fn show(user: Authenticated<User>, workspace: Workspace, channel: Chan
     let can_add_members = user.can(WorkspacePolicy::add_member, &workspace).await?;
     let messages = messages::latest(&channel).await?;
     let unread = unread::mark_read(&user, &workspace, &channel).await?;
+    tracing::debug!(
+        messages = messages.len(),
+        unread_channels = unread.len(),
+        "Channel viewed"
+    );
 
     Ok(inertia::render(
         "channels/show",
@@ -43,11 +48,13 @@ pub async fn store(workspace: Workspace, Valid(form): Valid<NewChannel>) -> lara
         .exists()
         .await?
     {
+        tracing::debug!(name = %form.name, "Channel name taken");
         invalid!(name => "This workspace already has a channel with that name.");
     }
 
     let channel =
         create!(workspace.channels() { name: &form.name, topic: form.topic.filter(|topic| !topic.is_empty()) }).await?;
+    tracing::info!(channel.id = channel.id, channel.name = %channel.name, "Channel created");
 
     Ok(redirect!(show, &workspace, &channel))
 }

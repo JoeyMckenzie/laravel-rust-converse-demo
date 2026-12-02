@@ -20,6 +20,7 @@ pub async fn store(user: Authenticated<User>, verification: EmailVerification<Us
     }
 
     verification.send_link(&user).await?;
+    tracing::info!("Verification link resent");
 
     Ok(Redirect::back().with("status", "We've sent you a new verification link."))
 }

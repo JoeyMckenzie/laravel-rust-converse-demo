@@ -29,24 +29,30 @@ pub async fn store(auth: Auth<User>, login: ValidRequest<Login>) -> laravel::Res
     let limit = Limit::per_minute(5);
     let key = format!("login:{}|{}", login.email, login.request().ip());
 
-    rate_limit::check(&key, limit).await??;
+    if let Err(throttled) = rate_limit::check(&key, limit).await? {
+        tracing::warn!(email = %login.email, ip = %login.request().ip(), "Login throttled");
+        return Err(throttled.into());
+    }
 
     if let Err(error) = auth
         .attempt(&login.email, &login.password)
         .remember(login.remember)
         .await
     {
+        tracing::warn!(email = %login.email, ip = %login.request().ip(), "Login failed");
         rate_limit::hit(&key, limit).await?;
         return Err(error);
     }
 
     rate_limit::clear(&key).await?;
+    tracing::info!(email = %login.email, remember = login.remember, "User logged in");
 
     Ok(Redirect::intended(dashboard::show, ()))
 }
 
 pub async fn destroy(auth: Auth<User>, inertia: Inertia) -> laravel::Result<Redirect> {
     auth.logout().await?;
+    tracing::info!("User logged out");
 
     inertia.clear_history();
 

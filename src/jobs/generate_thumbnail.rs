@@ -25,13 +25,21 @@ impl GenerateThumbnail {
         let original = storage::get_with_limit(&self.attachment.path, MAX_ORIGINAL_BYTES)
             .await
             .with_context(|| format!("attachment `{id}` can't be read for its thumbnail"))?;
+        let original_bytes = original.len();
         let thumbnail = task::spawn_blocking(move || shrink(&original))
             .await?
             .with_context(|| format!("attachment `{id}` can't be decoded into a thumbnail"))?;
+        tracing::debug!(
+            attachment.id = id,
+            original_bytes,
+            thumbnail_bytes = thumbnail.len(),
+            "Thumbnail rendered"
+        );
 
         let path = format!("thumbnails/{}.png", self.attachment.id);
         storage::put(&path, thumbnail).await?;
-        update!(self.attachment { thumbnail_path: Some(path) }).await?;
+        update!(self.attachment { thumbnail_path: Some(path.clone()) }).await?;
+        tracing::info!(attachment.id = id, %path, "Thumbnail stored");
 
         Ok(())
     }

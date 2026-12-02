@@ -18,6 +18,8 @@ pub async fn create() -> Page {
 
 pub async fn store(passwords: Passwords<User>, Valid(form): Valid<ForgotPassword>) -> laravel::Result<Redirect> {
     passwords.send_reset_link(&form.email).await?;
+    // The response never says whether the account exists; the log may.
+    tracing::info!(email = %form.email, "Password reset link requested");
 
     Ok(Redirect::back().with("status", "If that email has an account, we've sent it a reset link."))
 }

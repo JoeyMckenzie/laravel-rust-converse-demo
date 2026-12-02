@@ -21,29 +21,44 @@ impl SendUnreadDigests {
             .get()
             .await?;
 
+        let (mut sent, mut failed) = (0, 0);
         // One member's failure shouldn't cost everyone after them their digest.
-        for user in users {
-            if let Err(error) = send_digest(&user).await {
-                laravel::report(error);
+        for user in &users {
+            match send_digest(user).await {
+                Ok(true) => sent += 1,
+                Ok(false) => {}
+                Err(error) => {
+                    failed += 1;
+                    laravel::report(error);
+                }
             }
         }
+        tracing::info!(users = users.len(), sent, failed, "Unread digests sent");
 
         Ok(())
     }
 }
 
-async fn send_digest(user: &User) -> laravel::Result<()> {
+/// Sends `user` their digest, returning whether they had anything unread to send.
+#[tracing::instrument(skip_all, fields(user.id = user.id))]
+async fn send_digest(user: &User) -> laravel::Result<bool> {
     let lines = unread_lines(user)
         .await
         .with_context(|| format!("the unread digest for user `{}` can't be built", user.id))?;
     if lines.is_empty() {
-        return Ok(());
+        tracing::debug!("Nothing unread, skipping the digest");
+        return Ok(false);
     }
 
+    let digest = UnreadDigest { lines };
+    let (channels, unread) = (digest.lines.len(), digest.total());
     notification::to(user)
-        .send(UnreadDigest { lines })
+        .send(digest)
         .await
-        .with_context(|| format!("the unread digest for user `{}` can't be sent", user.id))
+        .with_context(|| format!("the unread digest for user `{}` can't be sent", user.id))?;
+    tracing::debug!(channels, unread, "Digest sent");
+
+    Ok(true)
 }
 
 async fn unread_lines(user: &User) -> laravel::Result<Vec<UnreadLine>> {

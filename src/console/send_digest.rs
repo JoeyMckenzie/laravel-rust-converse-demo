@@ -6,6 +6,7 @@ use crate::jobs::SendUnreadDigests;
 #[command("digest:send")]
 async fn send_digest(console: &mut Console) -> laravel::Result<()> {
     SendUnreadDigests.dispatch().await?;
+    tracing::info!("Unread digest queued by hand");
     console.line("Queued the unread digest.");
 
     Ok(())
