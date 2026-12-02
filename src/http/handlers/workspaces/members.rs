@@ -3,6 +3,7 @@ use laravel::model::joined;
 use laravel::prelude::*;
 use laravel::validation::invalid;
 
+use crate::events::UnreadCountsChanged;
 use crate::models::{Channel, Membership, Role, User, Workspace, WorkspacePolicy};
 use crate::unread;
 
@@ -20,11 +21,15 @@ pub async fn index(user: Authenticated<User>, mut workspace: Workspace) -> larav
     workspace.load(Workspace::members).await?;
     let channels = workspace.channels().order_by(Channel::name).get().await?;
     let can_add_members = user.can(WorkspacePolicy::add_member, &workspace).await?;
-    let unread = unread::counts(&user, &workspace).await?;
+    let changed = UnreadCountsChanged { user_id: user.id };
+    let (reader, place) = (user.0.clone(), workspace.clone());
+    let unread = inertia::lazy(async move || unread::counts(&reader, &place).await)
+        .live(inertia::on(&changed)?)
+        .throttle(2.seconds());
 
     Ok(inertia::render(
         "members/index",
-        props! { workspace, channels, unread, canAddMembers => can_add_members },
+        props! { workspace, channels, unread => unread, canAddMembers => can_add_members },
     ))
 }
 

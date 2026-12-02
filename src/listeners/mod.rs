@@ -4,7 +4,7 @@ use laravel::event::{Event, listener};
 
 use crate::events::ExampleEvent;
 
-pub use messages::{forget_unread_counts, notify_mentions};
+pub use messages::{notify_mentions, refresh_unread_counts};
 
 #[listener]
 pub async fn handle_example(event: Event<ExampleEvent>) {

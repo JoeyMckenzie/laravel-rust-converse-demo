@@ -1,4 +1,3 @@
-import { Avatar } from '@astryxdesign/core/Avatar';
 import { Badge } from '@astryxdesign/core/Badge';
 import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
@@ -12,6 +11,7 @@ import * as stylex from '@stylexjs/stylex';
 import type { FormEvent } from 'react';
 
 import { errorStatus } from '@/components/form';
+import { MemberAvatar } from '@/components/presence';
 import { WorkspaceLayout } from '@/layouts/workspace-layout';
 import type { Channel, Member, UnreadCounts, Workspace } from '@/types/models';
 import { workspaces } from '@/routes';
@@ -46,7 +46,7 @@ const Index = ({ workspace, channels, canAddMembers, unread }: Props) => {
                                 key={member.id}
                                 label={member.name}
                                 description={member.email}
-                                startContent={<Avatar name={member.name} size="sm" tooltip={false} />}
+                                startContent={<MemberAvatar user={member} />}
                                 endContent={<Badge label={member.join.role === 'owner' ? 'Owner' : 'Member'} />}
                             />
                         ))}

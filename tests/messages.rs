@@ -1,9 +1,10 @@
+use app::events::{MessageCreated, UnreadCountsChanged};
 use app::jobs::GenerateThumbnail;
-use app::models::{Attachment, Channel, Message, User, Workspace};
+use app::models::{Attachment, Channel, Membership, Message, Role, User, Workspace};
 use laravel::http::client::Attachment as Upload;
-use laravel::model::create;
+use laravel::model::{create, joined};
 use laravel::testing::prelude::*;
-use laravel::{queue, storage};
+use laravel::{broadcast, queue, storage};
 
 async fn member_channel() -> laravel::Result<(User, Workspace, Channel)> {
     let user = User::factory().create().await?;
@@ -132,6 +133,40 @@ async fn only_workspace_members_can_open_attachments(app: Application) -> larave
         .acting_as(&User::factory().create().await?)
         .await
         .assert_status(404);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_posted_message_reaches_the_channel_live_and_refreshes_other_members_unread_counts(
+    app: Application,
+) -> laravel::Result<()> {
+    let broadcasts = broadcast::fake();
+    let (author, workspace, channel) = member_channel().await?;
+    let reader = User::factory().create().await?;
+    workspace
+        .members()
+        .attach((&reader, joined!(Membership { role: Role::Member })))
+        .await?;
+
+    app.post(messages_url(&workspace, &channel))
+        .acting_as(&author)
+        .header("X-Socket-ID", "123.456")
+        .form([("body", "Standup moved to 10")])
+        .await
+        .assert_redirect();
+
+    let channel_name = format!("private-channels.{}", channel.id);
+    broadcasts.assert_broadcasted_where::<MessageCreated>(|event| {
+        event.channels == [channel_name.as_str()]
+            && event.payload["message"]["body"] == "Standup moved to 10"
+            && event.payload["message"]["user"]["name"] == author.name.as_str()
+            && event.payload.get("channel_id").is_none()
+            && event.socket.as_deref() == Some("123.456")
+    });
+    broadcasts.assert_broadcasted_times::<UnreadCountsChanged>(1);
+    let reader_channel = format!("private-users.{}", reader.id);
+    broadcasts.assert_broadcasted_where::<UnreadCountsChanged>(|event| event.channels == [reader_channel.as_str()]);
 
     Ok(())
 }

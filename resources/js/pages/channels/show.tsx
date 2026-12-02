@@ -1,16 +1,18 @@
-import { Avatar } from '@astryxdesign/core/Avatar';
 import { ChatLayout, ChatMessage, ChatMessageBubble, ChatMessageList } from '@astryxdesign/core/Chat';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { Heading } from '@astryxdesign/core/Heading';
 import { Text } from '@astryxdesign/core/Text';
 import { spacingVars } from '@astryxdesign/core/theme/tokens.stylex';
 import { usePage } from '@inertiajs/react';
+import { useEcho } from '@laravel/echo-react';
 import * as stylex from '@stylexjs/stylex';
-import type { ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { MessageAttachments } from '@/components/message-attachments';
 import { MessageComposer } from '@/components/message-composer';
+import { MemberAvatar } from '@/components/presence';
 import { WorkspaceLayout } from '@/layouts/workspace-layout';
+import type { SharedUser } from '@/types/global';
 import type { Channel, Message, UnreadCounts, Workspace } from '@/types/models';
 import { workspaces } from '@/routes';
 
@@ -42,8 +44,83 @@ const SentAt = ({ at }: { at: string }) => {
     );
 };
 
-const Show = ({ workspace, channels, channel, messages, unread }: Props) => {
-    const me = usePage().props.auth.user?.id;
+interface Typist {
+    id: number;
+    name: string;
+}
+
+const TYPING_TIMEOUT = 3000;
+const TYPING_RESEND = 2000;
+
+/**
+ * Follows a channel live: messages others post arrive over Echo, and composers whisper "typing"
+ * to everyone else on the channel without a round trip to the server.
+ */
+const useLiveChannel = (channel: Channel, me: SharedUser | null) => {
+    const [incoming, setIncoming] = useState<Message[]>([]);
+    const [typists, setTypists] = useState<Typist[]>([]);
+    const timers = useRef(new Map<number, number>());
+    const lastWhisper = useRef(0);
+
+    const stopTyping = useCallback((id: number) => {
+        window.clearTimeout(timers.current.get(id));
+        timers.current.delete(id);
+        setTypists((current) => current.filter((typist) => typist.id !== id));
+    }, []);
+
+    const { channel: subscription } = useEcho<{ message: Message }>(
+        `channels.${channel.id}`,
+        'MessageCreated',
+        ({ message }) => {
+            setIncoming((current) => [...current, message]);
+            stopTyping(message.user_id);
+        },
+        [channel.id],
+    );
+
+    useEffect(() => {
+        const live = subscription();
+        const typing = (typist: Typist) => {
+            window.clearTimeout(timers.current.get(typist.id));
+            timers.current.set(
+                typist.id,
+                window.setTimeout(() => stopTyping(typist.id), TYPING_TIMEOUT),
+            );
+            setTypists((current) => (current.some((other) => other.id === typist.id) ? current : [...current, typist]));
+        };
+        live?.listenForWhisper('typing', typing);
+
+        return () => {
+            live?.stopListeningForWhisper('typing', typing);
+        };
+    }, [subscription, stopTyping]);
+
+    const announceTyping = () => {
+        if (!me || Date.now() - lastWhisper.current < TYPING_RESEND) return;
+        lastWhisper.current = Date.now();
+        subscription()?.whisper('typing', { id: me.id, name: me.name } satisfies Typist);
+    };
+
+    return { incoming, typists, announceTyping };
+};
+
+function typingText(typists: Typist[]) {
+    if (typists.length === 0) return null;
+    if (typists.length === 1) return `${typists[0].name} is typing…`;
+    if (typists.length === 2) return `${typists[0].name} and ${typists[1].name} are typing…`;
+    return 'Several people are typing…';
+}
+
+const Show = ({ workspace, channels, channel, messages: loaded, unread }: Props) => {
+    const user = usePage().props.auth.user;
+    const me = user?.id;
+    const { incoming, typists, announceTyping } = useLiveChannel(channel, user);
+    const newest = loaded.at(-1)?.id ?? 0;
+    const messages = [
+        ...loaded,
+        ...incoming.filter((message) => message.channel_id === channel.id && message.id > newest),
+    ];
+    const activity = typingText(typists);
 
     return (
         <WorkspaceLayout
@@ -65,6 +142,8 @@ const Show = ({ workspace, channels, channel, messages, unread }: Props) => {
                     <MessageComposer
                         action={workspaces.channels.messages.store({ workspace: workspace.slug, channel: channel.id })}
                         channelName={channel.name}
+                        onType={announceTyping}
+                        activity={activity && <Text type="supporting">{activity}</Text>}
                     />
                 }
                 emptyState={
@@ -80,7 +159,7 @@ const Show = ({ workspace, channels, channel, messages, unread }: Props) => {
                             <ChatMessage
                                 key={message.id}
                                 sender={message.user_id === me ? 'user' : 'assistant'}
-                                avatar={<Avatar name={message.user.name} size="sm" />}
+                                avatar={<MemberAvatar user={message.user} />}
                             >
                                 {message.body !== '' && (
                                     <ChatMessageBubble

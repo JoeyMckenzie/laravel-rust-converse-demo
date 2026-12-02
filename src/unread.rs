@@ -73,8 +73,9 @@ pub async fn mark_read(user: &User, workspace: &Workspace, channel: &Channel) ->
     Ok(counts)
 }
 
-/// Drops every member's cached counts for a workspace, such as after a new message.
-pub async fn forget(workspace: &Workspace) -> laravel::Result<()> {
+/// Drops every member's cached counts for a workspace, such as after a new message, and returns
+/// those members' IDs.
+pub async fn forget(workspace: &Workspace) -> laravel::Result<Vec<i64>> {
     let members: Vec<i64> = workspace.members().query().pluck(User::id).await?;
     for member in &members {
         cache::forget(&key(*member, workspace.id)).await?;
@@ -85,5 +86,5 @@ pub async fn forget(workspace: &Workspace) -> laravel::Result<()> {
         "Unread counts forgotten"
     );
 
-    Ok(())
+    Ok(members)
 }

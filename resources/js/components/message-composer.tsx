@@ -5,14 +5,18 @@ import { IconButton } from '@astryxdesign/core/IconButton';
 import { Text } from '@astryxdesign/core/Text';
 import type { UrlMethodPair } from '@inertiajs/core';
 import { router } from '@inertiajs/react';
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 
 interface Props {
     action: UrlMethodPair;
     channelName: string;
+    /** Called as the user types, such as to tell others they are typing. */
+    onType?: () => void;
+    /** What others are doing in the channel, shown above the input. */
+    activity?: ReactNode;
 }
 
-const MessageComposer = ({ action, channelName }: Props) => {
+const MessageComposer = ({ action, channelName, onType, activity }: Props) => {
     const [body, setBody] = useState('');
     const [files, setFiles] = useState<File[]>([]);
     const [errors, setErrors] = useState<Record<string, string>>({});
@@ -57,10 +61,14 @@ const MessageComposer = ({ action, channelName }: Props) => {
             />
             <ChatComposer
                 value={body}
-                onChange={setBody}
+                onChange={(value) => {
+                    setBody(value);
+                    if (value !== '') onType?.();
+                }}
                 onSubmit={submit}
                 isDisabled={processing}
                 placeholder={`Message #${channelName}`}
+                headerContext={activity}
                 status={error ? { type: 'error', message: error } : undefined}
                 headerActions={
                     <IconButton

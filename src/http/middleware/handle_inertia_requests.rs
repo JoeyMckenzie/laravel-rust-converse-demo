@@ -2,6 +2,7 @@ use laravel::inertia::{self, Props, props};
 use laravel::prelude::*;
 use serde::Serialize;
 
+use crate::config::reverb::BrowserReverb;
 use crate::models::User;
 
 pub struct HandleInertiaRequests;
@@ -14,6 +15,7 @@ impl inertia::Middleware for HandleInertiaRequests {
             name => laravel::config().app.name.clone(),
             auth => SharedAuth { user: user.as_ref().map(SharedUser::from) },
             status => request.session().ok().and_then(|session| session.get::<String>("status")),
+            reverb => reverb(),
         })
     }
 
@@ -24,6 +26,14 @@ impl inertia::Middleware for HandleInertiaRequests {
     fn configure(&self, config: inertia::Config) -> inertia::Config {
         config.encrypt_history(true)
     }
+}
+
+/// How the browser reaches Reverb, or `None` when broadcasts don't go to Reverb.
+fn reverb() -> Option<BrowserReverb> {
+    let config = laravel::config();
+    let reverb = config.section::<BrowserReverb>();
+
+    (config.broadcasting.default == "reverb" && reverb.key.is_some()).then(|| reverb.clone())
 }
 
 #[derive(Serialize)]

@@ -5,6 +5,7 @@ use laravel::model::create;
 use laravel::prelude::*;
 use laravel::validation::invalid;
 
+use crate::events::UnreadCountsChanged;
 use crate::models::{Channel, User, Workspace, WorkspacePolicy};
 use crate::unread;
 
@@ -28,16 +29,17 @@ pub async fn show(user: Authenticated<User>, workspace: Workspace, channel: Chan
     let channels = workspace.channels().order_by(Channel::name).get().await?;
     let can_add_members = user.can(WorkspacePolicy::add_member, &workspace).await?;
     let messages = messages::latest(&channel).await?;
-    let unread = unread::mark_read(&user, &workspace, &channel).await?;
-    tracing::debug!(
-        messages = messages.len(),
-        unread_channels = unread.len(),
-        "Channel viewed"
-    );
+    tracing::debug!(messages = messages.len(), "Channel viewed");
+
+    let changed = UnreadCountsChanged { user_id: user.id };
+    let (reader, place, room) = (user.0.clone(), workspace.clone(), channel.clone());
+    let unread = inertia::lazy(async move || unread::mark_read(&reader, &place, &room).await)
+        .live(inertia::on(&changed)?)
+        .throttle(2.seconds());
 
     Ok(inertia::render(
         "channels/show",
-        props! { workspace, channels, channel, messages, unread, canAddMembers => can_add_members },
+        props! { workspace, channels, channel, messages, unread => unread, canAddMembers => can_add_members },
     ))
 }
 

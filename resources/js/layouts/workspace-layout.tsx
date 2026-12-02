@@ -13,6 +13,7 @@ import { useState, type FormEvent, type ReactNode, type SVGProps } from 'react';
 
 import { errorStatus } from '@/components/form';
 import { FlashBanner } from '@/components/flash-banner';
+import { ConnectionBanner, WorkspacePresence } from '@/components/presence';
 import { UserFooter } from '@/components/user-footer';
 import type { Channel, UnreadCounts, Workspace } from '@/types/models';
 import { dashboard, workspaces } from '@/routes';
@@ -73,7 +74,7 @@ const WorkspaceLayout = (props: Props) => {
     const [addingChannel, setAddingChannel] = useState(false);
 
     return (
-        <>
+        <WorkspacePresence workspace={workspace.slug}>
             <Head title={`${title} · ${workspace.name}`} />
             <AppShell
                 sideNav={
@@ -126,12 +127,13 @@ const WorkspaceLayout = (props: Props) => {
                 <div {...stylex.props(fill && styles.page)}>
                     <header {...stylex.props(styles.header)}>{header}</header>
                     <VStack gap={4} xstyle={[styles.body, fill && styles.fill]}>
+                        <ConnectionBanner />
                         <FlashBanner />
                         {children}
                     </VStack>
                 </div>
             </AppShell>
-        </>
+        </WorkspacePresence>
     );
 };
 

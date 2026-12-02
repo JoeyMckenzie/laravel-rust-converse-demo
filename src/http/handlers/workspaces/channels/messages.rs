@@ -1,9 +1,9 @@
-use laravel::db;
 use laravel::http::UploadedFile;
 use laravel::model::create;
 use laravel::prelude::*;
+use laravel::{broadcast, db};
 
-use crate::events::MessagePosted;
+use crate::events::{MessageCreated, MessagePosted};
 use crate::http::handlers::workspaces::channels;
 use crate::jobs::GenerateThumbnail;
 use crate::models::{Channel, Message, User, Workspace, WorkspacePolicy};
@@ -37,7 +37,7 @@ pub async fn store(
     }
 
     db::transaction(async |_| {
-        let message = create!(channel.messages() {
+        let mut message = create!(channel.messages() {
             user: &user,
             body: form.body.as_deref().unwrap_or_default(),
         })
@@ -65,6 +65,13 @@ pub async fn store(
             }
         }
 
+        message.load((Message::user, Message::attachments)).await?;
+        broadcast::event(MessageCreated {
+            channel_id: channel.id,
+            message: message.clone(),
+        })
+        .to_others()
+        .await?;
         MessagePosted { message }.dispatch().await?;
 
         Ok(())
