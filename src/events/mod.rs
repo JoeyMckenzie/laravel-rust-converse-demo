@@ -28,3 +28,21 @@ pub struct MessageCreated {
 pub struct UnreadCountsChanged {
     pub user_id: i64,
 }
+
+/// A message's new body or reactions, for every open tab on its channel.
+#[derive(Event)]
+#[event(broadcast(private = "channels.{channel_id}"))]
+pub struct MessageUpdated {
+    #[event(skip)]
+    pub channel_id: i64,
+    pub message: Message,
+}
+
+/// A deleted message, for every open tab on its channel to drop.
+#[derive(Event)]
+#[event(broadcast(private = "channels.{channel_id}"))]
+pub struct MessageDeleted {
+    #[event(skip)]
+    pub channel_id: i64,
+    pub message_id: i64,
+}

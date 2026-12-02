@@ -47,7 +47,8 @@ pub fn routes(route: &mut Router) {
 
             resource!(workspaces::{create, store, show});
             resource!(workspaces::channels::{store, show}).scope_bindings();
-            resource!(workspaces::channels::messages::{store}).scope_bindings();
+            resource!(workspaces::channels::messages::{store, update, destroy}).scope_bindings();
+            resource!(workspaces::channels::messages::reactions::{store, destroy}).scope_bindings();
             resource!(workspaces::members::{index, store});
             resource!(workspaces::search::{index});
 

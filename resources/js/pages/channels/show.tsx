@@ -3,6 +3,7 @@ import { Button } from '@astryxdesign/core/Button';
 import { ChatLayout, ChatMessage, ChatMessageBubble, ChatMessageList } from '@astryxdesign/core/Chat';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { Heading } from '@astryxdesign/core/Heading';
+import { HStack } from '@astryxdesign/core/HStack';
 import { Text } from '@astryxdesign/core/Text';
 import { colorVars, spacingVars } from '@astryxdesign/core/theme/tokens.stylex';
 import { InfiniteScroll, usePage } from '@inertiajs/react';
@@ -10,6 +11,7 @@ import { useEcho } from '@laravel/echo-react';
 import * as stylex from '@stylexjs/stylex';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 
+import { EditedLabel, MessageEditor, MessageMenu, MessageReactions } from '@/components/message-actions';
 import { MessageAttachments } from '@/components/message-attachments';
 import { MessageComposer } from '@/components/message-composer';
 import { MemberAvatar } from '@/components/presence';
@@ -49,10 +51,10 @@ const SenderName = ({ children }: { children: ReactNode }) => {
     return <span {...stylex.props(styles.name)}>{children}</span>;
 };
 
-const SentAt = ({ at }: { at: string }) => {
+const SentAt = ({ at, edited }: { at: string; edited: boolean }) => {
     return (
         <span {...stylex.props(styles.sentAt)}>
-            <Text type="supporting">{time.format(new Date(at))}</Text>
+            <Text type="supporting">{time.format(new Date(at))}</Text> {edited && <EditedLabel />}
         </span>
     );
 };
@@ -72,6 +74,8 @@ const TYPING_RESEND = 2000;
 const useLiveChannel = (channel: Channel, me: SharedUser | null) => {
     const [incoming, setIncoming] = useState<Message[]>([]);
     const [typists, setTypists] = useState<Typist[]>([]);
+    // Edits, reactions, and deletes since the page loaded, by message ID; `null` means deleted...
+    const [changes, setChanges] = useState<ReadonlyMap<number, Message | null>>(new Map());
     const timers = useRef(new Map<number, number>());
     const lastWhisper = useRef(0);
 
@@ -89,6 +93,23 @@ const useLiveChannel = (channel: Channel, me: SharedUser | null) => {
             stopTyping(message.user_id);
         },
         [channel.id],
+    );
+
+    const change = useCallback((id: number, message: Message | null) => {
+        setChanges((current) => new Map(current).set(id, message));
+    }, []);
+
+    useEcho<{ message: Message }>(
+        `channels.${channel.id}`,
+        'MessageUpdated',
+        ({ message }) => change(message.id, message),
+        [channel.id, change],
+    );
+    useEcho<{ message_id: number }>(
+        `channels.${channel.id}`,
+        'MessageDeleted',
+        ({ message_id }) => change(message_id, null),
+        [channel.id, change],
     );
 
     useEffect(() => {
@@ -117,7 +138,7 @@ const useLiveChannel = (channel: Channel, me: SharedUser | null) => {
         subscription()?.whisper('typing', { id: me.id, name: me.name } satisfies Typist);
     };
 
-    return { incoming, typists, announceTyping };
+    return { incoming, changes, change, typists, announceTyping };
 };
 
 function typingText(typists: Typist[]) {
@@ -139,12 +160,19 @@ function typingText(typists: Typist[]) {
 const Show = ({ workspace, channels, channel, messages: pages, unread, highlight, history }: Props) => {
     const user = usePage().props.auth.user;
     const me = user?.id;
-    const { incoming, typists, announceTyping } = useLiveChannel(channel, user);
+    const { incoming, changes, change, typists, announceTyping } = useLiveChannel(channel, user);
+    const [editing, setEditing] = useState<number | null>(null);
+    const canModerate = workspace.owner_id === me;
     const loaded = pages.data.toReversed();
     const newest = loaded.at(-1)?.id ?? 0;
     // In older history, newer messages aren't loaded yet, so live ones would leave a gap...
     const live = history ? [] : incoming.filter((message) => message.channel_id === channel.id && message.id > newest);
-    const messages = [...loaded, ...live];
+    const messages = [...loaded, ...live].flatMap((message) => {
+        const changed = changes.get(message.id);
+        if (changed === undefined) return [message];
+        return changed === null ? [] : [changed];
+    });
+    const onChanged = (message: Message) => change(message.id, message);
     const activity = typingText(typists);
     const params = { workspace: workspace.slug, channel: channel.id };
 
@@ -202,13 +230,24 @@ const Show = ({ workspace, channels, channel, messages: pages, unread, highlight
                                     sender={message.user_id === me ? 'user' : 'assistant'}
                                     avatar={<MemberAvatar user={message.user} />}
                                 >
-                                    {message.body !== '' && (
+                                    {(message.body !== '' || editing === message.id) && (
                                         <ChatMessageBubble
                                             xstyle={message.id === highlight && styles.highlight}
                                             name={<SenderName>{message.user.name}</SenderName>}
-                                            metadata={<SentAt at={message.created_at} />}
+                                            metadata={
+                                                <SentAt at={message.created_at} edited={message.edited_at !== null} />
+                                            }
                                         >
-                                            {message.body}
+                                            {editing === message.id ? (
+                                                <MessageEditor
+                                                    workspace={workspace.slug}
+                                                    message={message}
+                                                    onChanged={onChanged}
+                                                    onDone={() => setEditing(null)}
+                                                />
+                                            ) : (
+                                                message.body
+                                            )}
                                         </ChatMessageBubble>
                                     )}
                                     {message.attachments.length > 0 && (
@@ -223,6 +262,24 @@ const Show = ({ workspace, channels, channel, messages: pages, unread, highlight
                                             <MessageAttachments attachments={message.attachments} />
                                         </ChatMessageBubble>
                                     )}
+                                    <ChatMessageBubble variant="ghost">
+                                        <HStack gap={1} align="center">
+                                            <MessageReactions
+                                                workspace={workspace.slug}
+                                                message={message}
+                                                onChanged={onChanged}
+                                                me={me}
+                                            />
+                                            <MessageMenu
+                                                workspace={workspace.slug}
+                                                message={message}
+                                                canEdit={message.user_id === me && message.body !== ''}
+                                                canDelete={message.user_id === me || canModerate}
+                                                onEdit={() => setEditing(message.id)}
+                                                onDeleted={(id) => change(id, null)}
+                                            />
+                                        </HStack>
+                                    </ChatMessageBubble>
                                 </ChatMessage>
                             ))}
                         </ChatMessageList>

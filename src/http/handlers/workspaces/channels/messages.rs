@@ -1,13 +1,16 @@
+pub mod reactions;
+
 use laravel::http::UploadedFile;
-use laravel::model::create;
+use laravel::model::{create, update};
 use laravel::pagination::CursorPaginator;
 use laravel::prelude::*;
-use laravel::{broadcast, db};
+use laravel::{broadcast, db, inertia, storage};
 
-use crate::events::{MessageCreated, MessagePosted};
+use crate::events::{MessageCreated, MessageDeleted, MessagePosted, MessageUpdated};
 use crate::http::handlers::workspaces::channels;
 use crate::jobs::GenerateThumbnail;
-use crate::models::{Channel, Message, User, Workspace, WorkspacePolicy};
+use crate::models::{Channel, Message, MessagePolicy, User, Workspace, WorkspacePolicy};
+use crate::unread;
 
 #[laravel::input]
 #[validate(authorize(WorkspacePolicy::view, route("workspace")))]
@@ -17,6 +20,13 @@ pub struct NewMessage {
     #[serde(default)]
     #[validate(max_items(5), file, max_kilobytes(10_240))]
     files: Vec<UploadedFile>,
+}
+
+#[laravel::input]
+#[validate(authorize(MessagePolicy::update, route("message")))]
+pub struct MessageEdit {
+    #[validate(required, max_length(4000))]
+    body: String,
 }
 
 pub async fn store(
@@ -66,7 +76,9 @@ pub async fn store(
             }
         }
 
-        message.load((Message::user, Message::attachments)).await?;
+        message
+            .load((Message::user, Message::attachments, Message::reactions))
+            .await?;
         broadcast::event(MessageCreated {
             channel_id: channel.id,
             message: message.clone(),
@@ -82,6 +94,70 @@ pub async fn store(
     Ok(redirect!(channels::show, &workspace, &channel))
 }
 
+pub async fn update(mut message: Message, Valid(form): Valid<MessageEdit>) -> laravel::Result<Redirect> {
+    update!(message { body: form.body }).await?;
+    tracing::info!(message.id = message.id, "Message edited");
+
+    share_change(message).await?;
+
+    Ok(Redirect::back())
+}
+
+pub async fn destroy(
+    user: Authenticated<User>,
+    workspace: Workspace,
+    channel: Channel,
+    message: Message,
+) -> laravel::Result<Redirect> {
+    user.authorize(MessagePolicy::delete, &message).await?;
+
+    let files: Vec<String> = message
+        .attachments()
+        .get()
+        .await?
+        .into_iter()
+        .flat_map(|attachment| [Some(attachment.path), attachment.thumbnail_path])
+        .flatten()
+        .collect();
+    let message_id = message.id;
+    tracing::info!(
+        message.id = message_id,
+        by_author = message.user_id == user.id,
+        "Message deleted"
+    );
+    message.delete().await?;
+
+    for file in &files {
+        storage::delete(file).await?;
+    }
+    unread::forget(&workspace).await?;
+    broadcast::event(MessageDeleted {
+        channel_id: channel.id,
+        message_id,
+    })
+    .to_others()
+    .await?;
+    inertia::flash("deleted", message_id)?;
+
+    Ok(Redirect::back())
+}
+
+/// Sends a changed message, as the page shows it, to the other tabs on its channel, and to the tab
+/// that changed it as flash data, so neither reloads the channel's history.
+pub(crate) async fn share_change(mut message: Message) -> laravel::Result<()> {
+    message
+        .load((Message::user, Message::attachments, Message::reactions))
+        .await?;
+    inertia::flash("updated", &message)?;
+
+    broadcast::event(MessageUpdated {
+        channel_id: message.channel_id,
+        message,
+    })
+    .to_others()
+    .await
+}
+
 const PER_PAGE: u64 = 30;
 /// How many newer messages show below one opened from search, keeping it on screen at the bottom.
 const CONTEXT: usize = 2;
@@ -90,7 +166,7 @@ const CONTEXT: usize = 2;
 pub(crate) async fn page(channel: &Channel, until: Option<i64>) -> laravel::Result<CursorPaginator<Message>> {
     channel
         .messages()
-        .with((Message::user, Message::attachments))
+        .with((Message::user, Message::attachments, Message::reactions))
         .filter(until.map(|id| Message::id.le(id)))
         .order_by(Message::id.desc())
         .cursor_paginate(PER_PAGE)
