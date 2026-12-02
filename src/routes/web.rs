@@ -1,11 +1,11 @@
 use laravel::auth::{Authenticate, RedirectIfAuthenticated, RequireVerifiedEmail};
-use laravel::http::middleware::Throttle;
+use laravel::http::middleware::{Throttle, ValidateSignature};
 use laravel::prelude::*;
-use laravel::routing::resource;
+use laravel::routing::{Action, resource};
 
 use crate::http::handlers::{
-    attachments, dashboard, email_verification, new_passwords, password_reset_links, registrations, sessions,
-    verification_links, welcome, workspaces,
+    attachments, dashboard, email_verification, invitations, new_passwords, password_reset_links, registrations,
+    sessions, verification_links, welcome, workspaces,
 };
 
 pub fn routes(route: &mut Router) {
@@ -42,6 +42,12 @@ pub fn routes(route: &mut Router) {
             .get("/verify-email/{id}/{hash}", verification_links::show)
             .middleware(Throttle::per_minute(6).bucket("verification-verify"));
 
+        // An invitee may have signed up just to accept, so these come before RequireVerifiedEmail...
+        resource!(invitations::{show});
+        resource!(invitations::acceptance::{store})
+            .single()
+            .middleware(ValidateSignature);
+
         route.middleware(RequireVerifiedEmail).group(|route| {
             route.get("/dashboard", dashboard::show);
 
@@ -49,7 +55,8 @@ pub fn routes(route: &mut Router) {
             resource!(workspaces::channels::{store, show}).scope_bindings();
             resource!(workspaces::channels::messages::{store, update, destroy}).scope_bindings();
             resource!(workspaces::channels::messages::reactions::{store, destroy}).scope_bindings();
-            resource!(workspaces::members::{index, store});
+            resource!(workspaces::members::{index, store})
+                .middleware_for([Action::Store], Throttle::per_minute(10).bucket("members"));
             resource!(workspaces::search::{index});
 
             resource!(attachments::{show});

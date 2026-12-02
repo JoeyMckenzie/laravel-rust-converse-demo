@@ -165,11 +165,6 @@ async fn owners_can_add_existing_users_as_members(app: Application) -> laravel::
         .form([("email", teammate.email.as_str())])
         .await
         .assert_invalid(&["email"]);
-    app.post(&url)
-        .acting_as(&owner)
-        .form([("email", "nobody@example.com")])
-        .await
-        .assert_invalid(&["email"]);
 
     let latecomer = User::factory().create().await?;
     app.post(&url)

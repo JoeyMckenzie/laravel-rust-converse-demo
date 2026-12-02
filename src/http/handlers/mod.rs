@@ -2,6 +2,7 @@ pub mod attachments;
 pub mod dashboard;
 pub mod e2e;
 pub mod email_verification;
+pub mod invitations;
 pub mod new_passwords;
 pub mod password_reset_links;
 pub mod registrations;

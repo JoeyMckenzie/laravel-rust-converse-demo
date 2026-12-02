@@ -25,6 +25,19 @@ const emailVerification = {
     store: (): UrlMethodPair => ({ url: `/verify-email`, method: 'post' }),
 };
 
+const invitations = {
+    acceptance: {
+        store: ({ invitation }: { invitation: Param }): UrlMethodPair => ({
+            url: `/invitations/${encodeURIComponent(invitation)}/acceptance`,
+            method: 'post',
+        }),
+    },
+    show: ({ invitation }: { invitation: Param }): UrlMethodPair => ({
+        url: `/invitations/${encodeURIComponent(invitation)}`,
+        method: 'get',
+    }),
+};
+
 const newPasswords = {
     create: ({ token }: { token: Param }): UrlMethodPair => ({
         url: `/reset-password/${encodeURIComponent(token)}`,
@@ -157,6 +170,7 @@ export {
     attachments,
     dashboard,
     emailVerification,
+    invitations,
     newPasswords,
     passwordResetLinks,
     registrations,

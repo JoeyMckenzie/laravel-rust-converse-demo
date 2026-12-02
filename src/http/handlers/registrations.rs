@@ -41,5 +41,5 @@ pub async fn store(
 
     verification.send_link(&user).await?;
 
-    Ok(redirect!(dashboard::show))
+    Ok(Redirect::intended(dashboard::show, ()))
 }
