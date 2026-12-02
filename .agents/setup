@@ -1,0 +1,128 @@
+#!/usr/bin/env bash
+# Prepares an Amp orb: Postgres 18, Redis, RustFS, Rust, Node dependencies, and a built, migrated app.
+set -euo pipefail
+
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+RUSTFS_VERSION=1.0.7
+RUSTFS_KEY=rustfsadmin
+RUSTFS_BUCKET=laravel
+PG_VERSION=18
+
+step() {
+	local started=$SECONDS
+	echo "==> $1"
+	"${@:2}"
+	echo "<== $1 ($((SECONDS - started))s)"
+}
+
+install_system_packages() {
+	local codename missing=()
+	codename=$(. /etc/os-release && echo "$VERSION_CODENAME")
+
+	if [ ! -f /etc/apt/sources.list.d/pgdg.list ]; then
+		sudo install -d /etc/apt/keyrings
+		curl -fsSL --compressed https://www.postgresql.org/media/keys/ACCC4CF8.asc |
+			sudo tee /etc/apt/keyrings/pgdg.asc >/dev/null
+		echo "deb [signed-by=/etc/apt/keyrings/pgdg.asc] https://apt.postgresql.org/pub/repos/apt ${codename}-pgdg main" |
+			sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
+	fi
+
+	for pkg in "postgresql-$PG_VERSION" redis-server; do
+		dpkg-query -W -f='${Status}' "$pkg" 2>/dev/null | grep -q 'ok installed' || missing+=("$pkg")
+	done
+	if [ ${#missing[@]} -gt 0 ]; then
+		sudo apt-get update -qq
+		sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends "${missing[@]}"
+	fi
+
+	if [ "$(dpkg-query -W -f='${Version}' rustfs 2>/dev/null || true)" != "$RUSTFS_VERSION" ]; then
+		local deb
+		deb=$(mktemp -d)/rustfs.deb
+		curl -fsSL --compressed -o "$deb" \
+			"https://github.com/rustfs/rustfs/releases/download/$RUSTFS_VERSION/rustfs-linux-x86_64-musl-v$RUSTFS_VERSION.deb"
+		sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq "$deb"
+		rm -f "$deb"
+	fi
+}
+
+configure_postgres() {
+	local conf_dir=/etc/postgresql/$PG_VERSION/main restart=false
+	local tuning=$'fsync = off\nsynchronous_commit = off\nfull_page_writes = off\n'
+
+	if [ "$(sudo cat "$conf_dir/conf.d/amp-orb.conf" 2>/dev/null)"$'\n' != "$tuning" ]; then
+		printf '%s' "$tuning" | sudo tee "$conf_dir/conf.d/amp-orb.conf" >/dev/null
+		restart=true
+	fi
+	# .env.example connects as postgres over TCP without a password...
+	if sudo grep -Eq '^host.*(scram-sha-256|md5)$' "$conf_dir/pg_hba.conf"; then
+		sudo sed -Ei 's/^(host.*)(scram-sha-256|md5)$/\1trust/' "$conf_dir/pg_hba.conf"
+		restart=true
+	fi
+
+	sudo systemctl enable --quiet "postgresql@$PG_VERSION-main"
+	if $restart; then
+		sudo systemctl restart "postgresql@$PG_VERSION-main"
+	else
+		sudo systemctl start "postgresql@$PG_VERSION-main"
+	fi
+	until pg_isready -q -h 127.0.0.1; do sleep 0.5; done
+
+	if [ -z "$(psql -h 127.0.0.1 -U postgres -tAc "SELECT 1 FROM pg_database WHERE datname = 'laravel'")" ]; then
+		psql -h 127.0.0.1 -U postgres -qc 'CREATE DATABASE laravel'
+	fi
+}
+
+configure_redis() {
+	sudo systemctl enable --quiet --now redis-server
+}
+
+configure_rustfs() {
+	local config
+	config=$(printf 'RUSTFS_ACCESS_KEY=%s\nRUSTFS_SECRET_KEY=%s\nRUSTFS_VOLUMES=/data/rustfs\nRUSTFS_ADDRESS=127.0.0.1:9000\nRUSTFS_CONSOLE_ADDRESS=127.0.0.1:9001\nRUSTFS_CONSOLE_ENABLE=true\n' \
+		"$RUSTFS_KEY" "$RUSTFS_KEY")
+
+	if [ "$(cat /etc/default/rustfs)" != "$config" ]; then
+		printf '%s\n' "$config" | sudo tee /etc/default/rustfs >/dev/null
+		sudo systemctl enable --quiet rustfs
+		sudo systemctl restart rustfs
+	else
+		sudo systemctl enable --quiet --now rustfs
+	fi
+
+	local s3=(curl -fsS -o /dev/null --aws-sigv4 aws:amz:us-east-1:s3 --user "$RUSTFS_KEY:$RUSTFS_KEY")
+	"${s3[@]}" --head "http://127.0.0.1:9000/$RUSTFS_BUCKET" 2>/dev/null ||
+		"${s3[@]}" -X PUT "http://127.0.0.1:9000/$RUSTFS_BUCKET"
+}
+
+install_rust() {
+	if [ ! -x "$HOME/.cargo/bin/rustup" ]; then
+		curl --proto '=https' --tlsv1.2 -fsSL --compressed https://sh.rustup.rs |
+			sh -s -- -y --profile minimal --component rustfmt,clippy
+	fi
+	# The installer cannot update this running script's environment...
+	export PATH="$HOME/.cargo/bin:$PATH"
+	rustup toolchain install stable --profile minimal --component rustfmt,clippy --no-self-update >/dev/null
+}
+
+install_node_dependencies() {
+	if [ ! -f node_modules/.package-lock.json ] || [ package-lock.json -nt node_modules/.package-lock.json ]; then
+		npm ci --no-audit --no-fund
+	fi
+	npm run --silent build
+}
+
+prepare_app() {
+	cargo build --locked --all-targets
+	cargo clippy --locked --all-targets --quiet
+	[ -f .env ] || cargo run --quiet -- key:generate
+	cargo run --quiet -- migrate
+}
+
+step "System packages" install_system_packages
+step "Postgres" configure_postgres
+step "Redis" configure_redis
+step "RustFS" configure_rustfs
+step "Rust toolchain" install_rust
+step "Node dependencies and assets" install_node_dependencies
+step "App build and migrations" prepare_app
