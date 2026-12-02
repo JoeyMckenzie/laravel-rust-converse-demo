@@ -8,6 +8,12 @@ use laravel::validation::invalid;
 use crate::models::{Channel, User, Workspace, WorkspacePolicy};
 use crate::unread;
 
+/// Opens a channel at an older `message`, such as a search result, instead of at its newest.
+#[laravel::query]
+pub struct Position {
+    message: Option<i64>,
+}
+
 #[laravel::input]
 #[validate(authorize(WorkspacePolicy::view, route("workspace")))]
 pub struct NewChannel {
@@ -22,22 +28,36 @@ pub struct NewChannel {
     topic: Option<String>,
 }
 
-pub async fn show(user: Authenticated<User>, workspace: Workspace, channel: Channel) -> laravel::Result<Page> {
+pub async fn show(
+    user: Authenticated<User>,
+    workspace: Workspace,
+    channel: Channel,
+    Query(position): Query<Position>,
+) -> laravel::Result<Page> {
     user.authorize(WorkspacePolicy::view, &workspace).await?;
 
     let channels = workspace.channels().order_by(Channel::name).get().await?;
-    let can_add_members = user.can(WorkspacePolicy::add_member, &workspace).await?;
-    let messages = messages::latest(&channel).await?;
-    let unread = unread::mark_read(&user, &workspace, &channel).await?;
-    tracing::debug!(
-        messages = messages.len(),
-        unread_channels = unread.len(),
-        "Channel viewed"
-    );
+    let until = match position.message {
+        Some(message) => messages::history_end(&channel, message).await?,
+        None => None,
+    };
+    let unread = unread::prop(&user, &workspace, Some(&channel))?;
+    tracing::debug!(message = position.message, history = until.is_some(), "Channel viewed");
+
+    let room = channel.clone();
+    let messages = inertia::scroll_with(async move || messages::page(&room, until).await).match_on("data.id");
 
     Ok(inertia::render(
         "channels/show",
-        props! { workspace, channels, channel, messages, unread, canAddMembers => can_add_members },
+        props! {
+            workspace,
+            channels,
+            channel,
+            messages => messages,
+            unread => unread,
+            highlight => position.message,
+            history => until.is_some(),
+        },
     ))
 }
 

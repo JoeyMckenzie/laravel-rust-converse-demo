@@ -20,11 +20,11 @@ pub async fn index(user: Authenticated<User>, mut workspace: Workspace) -> larav
     workspace.load(Workspace::members).await?;
     let channels = workspace.channels().order_by(Channel::name).get().await?;
     let can_add_members = user.can(WorkspacePolicy::add_member, &workspace).await?;
-    let unread = unread::counts(&user, &workspace).await?;
+    let unread = unread::prop(&user, &workspace, None)?;
 
     Ok(inertia::render(
         "members/index",
-        props! { workspace, channels, unread, canAddMembers => can_add_members },
+        props! { workspace, channels, unread => unread, canAddMembers => can_add_members },
     ))
 }
 

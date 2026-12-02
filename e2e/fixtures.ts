@@ -63,6 +63,15 @@ const createWorkspace = async (
     return { ...created.workspace, channels: created.channels };
 };
 
+/** Adds `count` messages to a channel at once, numbering `{n}` in `body` from 1. */
+const createMessages = async (
+    request: APIRequestContext,
+    messages: { channel: number; author: string; body: string; count: number },
+): Promise<number[]> => {
+    const created = await ok<{ ids: number[] }>(request.post('/e2e/messages', { data: messages }));
+    return created.ids;
+};
+
 /** Signs the page's browser context in, so its next visit is already authenticated. */
 const signIn = async (page: Page, email: string): Promise<void> => {
     await ok(page.request.post('/e2e/sessions', { data: { email } }));
@@ -115,6 +124,7 @@ const ok = async <T>(pending: Promise<APIResponse>): Promise<T> => {
 
 export {
     channelPath,
+    createMessages,
     createUser,
     createWorkspace,
     expect,

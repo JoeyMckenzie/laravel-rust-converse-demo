@@ -1,9 +1,14 @@
 services:
     app:
-        command: SERVER_PORT="$PORT" APP_URL="$PUBLIC_URL" cargo run
+        # Browsers reach Reverb through its own portal over WSS, so the app shares that address with every page...
+        command: >-
+            SERVER_PORT="$PORT" APP_URL="$PUBLIC_URL"
+            VITE_REVERB_HOST="${REVERB_PUBLIC_URL#https://}" VITE_REVERB_PORT=443 VITE_REVERB_SCHEME=https
+            cargo run
         env:
             # The portal terminates TLS and forwards the original scheme and client address...
             TRUSTED_PROXIES: '*'
+            REVERB_PUBLIC_URL: ${services.reverb.publicURL}
         health: /up
         portal:
             url: /
@@ -11,6 +16,13 @@ services:
     queue:
         # Links in queued mail use APP_URL, so point it at the app's portal once it has one...
         command: APP_URL="$(jq -er '.links[0].url | rtrimstr("/")' .amp/portals/app.json 2>/dev/null || echo http://localhost:8000)" cargo run --quiet -- queue:work
+    reverb:
+        # Live channels: broadcasts, presence, and typing whispers. The app and queue publish to it on 127.0.0.1:8080 (REVERB_HOST)...
+        command: cargo run --quiet -- reverb:start --host=127.0.0.1 --port="$PORT"
+        port: 8080
+        portal:
+            url: /
+            title: Reverb
     scheduler:
         command: cargo run --quiet -- schedule:work
     mailpit:

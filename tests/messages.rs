@@ -1,9 +1,10 @@
+use app::events::{MessageCreated, MessageDeleted, MessageUpdated, UnreadCountsChanged};
 use app::jobs::GenerateThumbnail;
-use app::models::{Attachment, Channel, Message, User, Workspace};
+use app::models::{Attachment, Channel, Membership, Message, Role, User, Workspace};
 use laravel::http::client::Attachment as Upload;
-use laravel::model::create;
+use laravel::model::{create, joined};
 use laravel::testing::prelude::*;
-use laravel::{queue, storage};
+use laravel::{broadcast, queue, storage};
 
 async fn member_channel() -> laravel::Result<(User, Workspace, Channel)> {
     let user = User::factory().create().await?;
@@ -132,6 +133,188 @@ async fn only_workspace_members_can_open_attachments(app: Application) -> larave
         .acting_as(&User::factory().create().await?)
         .await
         .assert_status(404);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_posted_message_reaches_the_channel_live_and_refreshes_other_members_unread_counts(
+    app: Application,
+) -> laravel::Result<()> {
+    let broadcasts = broadcast::fake();
+    let (author, workspace, channel) = member_channel().await?;
+    let reader = User::factory().create().await?;
+    workspace
+        .members()
+        .attach((&reader, joined!(Membership { role: Role::Member })))
+        .await?;
+
+    app.post(messages_url(&workspace, &channel))
+        .acting_as(&author)
+        .header("X-Socket-ID", "123.456")
+        .form([("body", "Standup moved to 10")])
+        .await
+        .assert_redirect();
+
+    let channel_name = format!("private-channels.{}", channel.id);
+    broadcasts.assert_broadcasted_where::<MessageCreated>(|event| {
+        event.channels == [channel_name.as_str()]
+            && event.payload["message"]["body"] == "Standup moved to 10"
+            && event.payload["message"]["user"]["name"] == author.name.as_str()
+            && event.payload.get("channel_id").is_none()
+            && event.socket.as_deref() == Some("123.456")
+    });
+    broadcasts.assert_broadcasted_times::<UnreadCountsChanged>(1);
+    let reader_channel = format!("private-users.{}", reader.id);
+    broadcasts.assert_broadcasted_where::<UnreadCountsChanged>(|event| event.channels == [reader_channel.as_str()]);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn channels_open_on_their_newest_page_or_in_history_at_a_message(app: Application) -> laravel::Result<()> {
+    let (user, workspace, channel) = member_channel().await?;
+    let ids: Vec<i64> = Message::factory()
+        .for_(Message::channel, &channel)
+        .for_(Message::user, &user)
+        .count(60)
+        .create()
+        .await?
+        .iter()
+        .map(|message| message.id)
+        .collect();
+    let url = format!("/workspaces/{}/channels/{}", workspace.slug, channel.id);
+
+    app.get(&url)
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("history", false)
+        .has_count("messages.data", 30)
+        .equals("messages.data.0.id", ids[59])
+        .equals("messages.data.29.id", ids[30]);
+
+    app.get(format!("{url}?message={}", ids[57]))
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("history", false)
+        .equals("highlight", ids[57])
+        .equals("messages.data.0.id", ids[59]);
+
+    app.get(format!("{url}?message={}", ids[10]))
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("history", true)
+        .equals("highlight", ids[10])
+        .has_count("messages.data", 13)
+        .equals("messages.data.0.id", ids[12])
+        .equals("messages.data.12.id", ids[0]);
+
+    Ok(())
+}
+
+async fn member_of(workspace: &Workspace) -> laravel::Result<User> {
+    let member = User::factory().create().await?;
+    workspace
+        .members()
+        .attach((&member, joined!(Membership { role: Role::Member })))
+        .await?;
+
+    Ok(member)
+}
+
+fn message_url(workspace: &Workspace, channel: &Channel, message: &Message) -> String {
+    format!("{}/{}", messages_url(workspace, channel), message.id)
+}
+
+#[laravel::test]
+async fn only_authors_edit_their_messages_and_the_edit_reaches_the_channel_live(
+    app: Application,
+) -> laravel::Result<()> {
+    let broadcasts = broadcast::fake();
+    let (owner, workspace, channel) = member_channel().await?;
+    let author = member_of(&workspace).await?;
+    let message = create!(Message::factory() { channel: &channel, user: &author, body: "Standup at 10" }).await?;
+    let url = message_url(&workspace, &channel, &message);
+
+    app.patch(&url)
+        .acting_as(&owner)
+        .form([("body", "Standup cancelled")])
+        .await
+        .assert_forbidden();
+    app.patch(&url)
+        .acting_as(&User::factory().create().await?)
+        .form([("body", "Standup cancelled")])
+        .await
+        .assert_not_found();
+    app.patch(&url)
+        .acting_as(&author)
+        .form([("body", "")])
+        .await
+        .assert_invalid(&["body"]);
+    assert!(Message::find_or_fail(message.id).await?.edited_at.is_none());
+    broadcasts.assert_nothing_broadcasted();
+
+    app.patch(&url)
+        .acting_as(&author)
+        .form([("body", "Standup at 11")])
+        .await
+        .assert_redirect();
+
+    let edited = Message::find_or_fail(message.id).await?;
+    assert_eq!(edited.body, "Standup at 11");
+    assert!(edited.edited_at.is_some());
+    let channel_name = format!("private-channels.{}", channel.id);
+    broadcasts.assert_broadcasted_where::<MessageUpdated>(|event| {
+        event.channels == [channel_name.as_str()]
+            && event.payload["message"]["body"] == "Standup at 11"
+            && event.payload["message"]["edited_at"].is_string()
+            && event.payload["message"]["reactions"] == json!([])
+    });
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn authors_and_the_workspace_owner_delete_messages_and_their_files(app: Application) -> laravel::Result<()> {
+    let broadcasts = broadcast::fake();
+    let disk = storage::fake("local")?;
+    let (owner, workspace, channel) = member_channel().await?;
+    let author = member_of(&workspace).await?;
+    let bystander = member_of(&workspace).await?;
+    let message = create!(Message::factory() { channel: &channel, user: &author }).await?;
+    let attachment = Attachment::factory()
+        .for_(Attachment::message, &message)
+        .create()
+        .await?;
+    disk.put(&attachment.path, b"%PDF-1.4\n".as_slice()).await?;
+    let own = create!(Message::factory() { channel: &channel, user: &author }).await?;
+
+    app.delete(message_url(&workspace, &channel, &message))
+        .acting_as(&bystander)
+        .await
+        .assert_forbidden();
+    app.assert_model_exists(&message).await;
+
+    app.delete(message_url(&workspace, &channel, &message))
+        .acting_as(&owner)
+        .await
+        .assert_redirect();
+    app.assert_model_missing(&message).await;
+    app.assert_model_missing(&attachment).await;
+    disk.assert_missing(&attachment.path).await;
+    let channel_name = format!("private-channels.{}", channel.id);
+    broadcasts.assert_broadcasted_where::<MessageDeleted>(|event| {
+        event.channels == [channel_name.as_str()] && event.payload == json!({ "message_id": message.id })
+    });
+
+    app.delete(message_url(&workspace, &channel, &own))
+        .acting_as(&author)
+        .await
+        .assert_redirect();
+    app.assert_model_missing(&own).await;
 
     Ok(())
 }

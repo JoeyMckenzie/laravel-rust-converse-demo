@@ -1,17 +1,22 @@
 use laravel::event::{Event, listener};
 use laravel::notification;
 
-use crate::events::MessagePosted;
+use crate::events::{MessagePosted, UnreadCountsChanged};
 use crate::models::{Channel, User, Workspace};
 use crate::notifications::Mentioned;
 use crate::unread;
 
 #[listener]
-pub async fn forget_unread_counts(event: Event<MessagePosted>) -> laravel::Result<()> {
+pub async fn refresh_unread_counts(event: Event<MessagePosted>) -> laravel::Result<()> {
     let channel = Channel::find_or_fail(event.message.channel_id).await?;
     let workspace = Workspace::find_or_fail(channel.workspace_id).await?;
 
-    unread::forget(&workspace).await
+    let members = unread::forget(&workspace).await?;
+    for user_id in members.into_iter().filter(|id| *id != event.message.user_id) {
+        UnreadCountsChanged { user_id }.dispatch().await?;
+    }
+
+    Ok(())
 }
 
 #[listener(queued, tries = 3)]

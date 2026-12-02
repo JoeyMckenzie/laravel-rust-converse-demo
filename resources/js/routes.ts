@@ -63,9 +63,61 @@ const welcome = {
 const workspaces = {
     channels: {
         messages: {
+            destroy: ({
+                workspace,
+                channel,
+                message,
+            }: {
+                workspace: Param;
+                channel: Param;
+                message: Param;
+            }): UrlMethodPair => ({
+                url: `/workspaces/${encodeURIComponent(workspace)}/channels/${encodeURIComponent(channel)}/messages/${encodeURIComponent(message)}`,
+                method: 'delete',
+            }),
+            reactions: {
+                destroy: ({
+                    workspace,
+                    channel,
+                    message,
+                    reaction,
+                }: {
+                    workspace: Param;
+                    channel: Param;
+                    message: Param;
+                    reaction: Param;
+                }): UrlMethodPair => ({
+                    url: `/workspaces/${encodeURIComponent(workspace)}/channels/${encodeURIComponent(channel)}/messages/${encodeURIComponent(message)}/reactions/${encodeURIComponent(reaction)}`,
+                    method: 'delete',
+                }),
+                store: ({
+                    workspace,
+                    channel,
+                    message,
+                }: {
+                    workspace: Param;
+                    channel: Param;
+                    message: Param;
+                }): UrlMethodPair => ({
+                    url: `/workspaces/${encodeURIComponent(workspace)}/channels/${encodeURIComponent(channel)}/messages/${encodeURIComponent(message)}/reactions`,
+                    method: 'post',
+                }),
+            },
             store: ({ workspace, channel }: { workspace: Param; channel: Param }): UrlMethodPair => ({
                 url: `/workspaces/${encodeURIComponent(workspace)}/channels/${encodeURIComponent(channel)}/messages`,
                 method: 'post',
+            }),
+            update: ({
+                workspace,
+                channel,
+                message,
+            }: {
+                workspace: Param;
+                channel: Param;
+                message: Param;
+            }): UrlMethodPair => ({
+                url: `/workspaces/${encodeURIComponent(workspace)}/channels/${encodeURIComponent(channel)}/messages/${encodeURIComponent(message)}`,
+                method: 'put',
             }),
         },
         show: ({ workspace, channel }: { workspace: Param; channel: Param }): UrlMethodPair => ({
@@ -86,6 +138,12 @@ const workspaces = {
         store: ({ workspace }: { workspace: Param }): UrlMethodPair => ({
             url: `/workspaces/${encodeURIComponent(workspace)}/members`,
             method: 'post',
+        }),
+    },
+    search: {
+        index: ({ workspace }: { workspace: Param }): UrlMethodPair => ({
+            url: `/workspaces/${encodeURIComponent(workspace)}/search`,
+            method: 'get',
         }),
     },
     show: ({ workspace }: { workspace: Param }): UrlMethodPair => ({

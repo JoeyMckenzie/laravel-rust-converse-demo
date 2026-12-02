@@ -5,8 +5,10 @@ use std::collections::BTreeMap;
 
 use laravel::cache;
 use laravel::db::{self, col};
+use laravel::inertia::{self, Prop};
 use laravel::prelude::*;
 
+use crate::events::UnreadCountsChanged;
 use crate::models::{Channel, ChannelRead, Message, User, Workspace};
 
 /// Unread messages per channel ID. Channels with nothing unread are left out.
@@ -20,6 +22,20 @@ struct ChannelCount {
 
 fn key(user_id: i64, workspace_id: i64) -> String {
     format!("unread:{user_id}:{workspace_id}")
+}
+
+/// The `unread` page prop, which reloads whenever the user's counts change. A page reading a
+/// channel marks it read first, so its own messages never badge it.
+pub fn prop(user: &User, workspace: &Workspace, reading: Option<&Channel>) -> laravel::Result<Prop> {
+    let changed = UnreadCountsChanged { user_id: user.id };
+    let (user, workspace, reading) = (user.clone(), workspace.clone(), reading.cloned());
+
+    Ok(inertia::lazy(async move || match &reading {
+        Some(channel) => mark_read(&user, &workspace, channel).await,
+        None => counts(&user, &workspace).await,
+    })
+    .live(inertia::on(&changed)?)
+    .throttle(2.seconds()))
 }
 
 pub async fn counts(user: &User, workspace: &Workspace) -> laravel::Result<Counts> {
@@ -73,8 +89,9 @@ pub async fn mark_read(user: &User, workspace: &Workspace, channel: &Channel) ->
     Ok(counts)
 }
 
-/// Drops every member's cached counts for a workspace, such as after a new message.
-pub async fn forget(workspace: &Workspace) -> laravel::Result<()> {
+/// Drops every member's cached counts for a workspace, such as after a new message, and returns
+/// those members' IDs.
+pub async fn forget(workspace: &Workspace) -> laravel::Result<Vec<i64>> {
     let members: Vec<i64> = workspace.members().query().pluck(User::id).await?;
     for member in &members {
         cache::forget(&key(*member, workspace.id)).await?;
@@ -85,5 +102,5 @@ pub async fn forget(workspace: &Workspace) -> laravel::Result<()> {
         "Unread counts forgotten"
     );
 
-    Ok(())
+    Ok(members)
 }
