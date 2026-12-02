@@ -30,6 +30,7 @@ pub async fn index(user: Authenticated<User>, mut workspace: Workspace) -> larav
 
 pub async fn store(workspace: Workspace, Valid(form): Valid<NewMember>) -> laravel::Result<Redirect> {
     let Some(member) = User::first_where(User::email.eq(&form.email)).await? else {
+        tracing::debug!(email = %form.email, "No account to add as a member");
         invalid!(email => "No Converse account uses that email yet.");
     };
 
@@ -41,6 +42,7 @@ pub async fn store(workspace: Workspace, Valid(form): Valid<NewMember>) -> larav
         .members()
         .attach((&member, joined!(Membership { role: Role::Member })))
         .await?;
+    tracing::info!(member.id = member.id, "Member added");
 
     inertia::flash("toast", format!("Added {} to {}.", member.name, workspace.name))?;
 

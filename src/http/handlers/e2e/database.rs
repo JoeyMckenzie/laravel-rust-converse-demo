@@ -29,6 +29,7 @@ pub async fn store(Valid(reset): Valid<Reset>) -> laravel::Result<Json<Value>> {
     if let Some(seeder) = &reset.seeder {
         seed(seeder).await?;
     }
+    tracing::info!(seeder = reset.seeder.as_deref(), "E2E database reset");
 
     Ok(Json(json!({ "seeder": reset.seeder })))
 }

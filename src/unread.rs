@@ -26,6 +26,11 @@ pub async fn counts(user: &User, workspace: &Workspace) -> laravel::Result<Count
     let (user_id, workspace_id) = (user.id, workspace.id);
 
     cache::remember(&key(user_id, workspace_id), 1.day(), async move || {
+        tracing::debug!(
+            user.id = user_id,
+            workspace.id = workspace_id,
+            "Unread counts not cached, counting"
+        );
         let rows: Vec<ChannelCount> = db::table("messages as m")
             .join("channels as c", col("c.id").eq(col("m.channel_id")))
             .left_join(
@@ -56,6 +61,11 @@ pub async fn mark_read(user: &User, workspace: &Workspace, channel: &Channel) ->
         let latest: Option<i64> = channel.messages().max(Message::id).await?;
         if let Some(latest) = latest {
             ChannelRead::record(user, channel, latest).await?;
+            tracing::debug!(
+                channel.id = channel.id,
+                last_read_message_id = latest,
+                "Channel marked read"
+            );
         }
         cache::forget(&key(user.id, workspace.id)).await?;
     }
@@ -66,9 +76,14 @@ pub async fn mark_read(user: &User, workspace: &Workspace, channel: &Channel) ->
 /// Drops every member's cached counts for a workspace, such as after a new message.
 pub async fn forget(workspace: &Workspace) -> laravel::Result<()> {
     let members: Vec<i64> = workspace.members().query().pluck(User::id).await?;
-    for member in members {
-        cache::forget(&key(member, workspace.id)).await?;
+    for member in &members {
+        cache::forget(&key(*member, workspace.id)).await?;
     }
+    tracing::debug!(
+        workspace.id = workspace.id,
+        members = members.len(),
+        "Unread counts forgotten"
+    );
 
     Ok(())
 }

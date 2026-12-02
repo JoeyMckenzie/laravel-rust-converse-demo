@@ -19,6 +19,7 @@ pub async fn notify_mentions(event: Event<MessagePosted>) -> laravel::Result<()>
     let message = &event.message;
     let handles = message.mentions();
     if handles.is_empty() {
+        tracing::debug!(message.id = message.id, "No mentions to notify");
         return Ok(());
     }
 
@@ -35,9 +36,18 @@ pub async fn notify_mentions(event: Event<MessagePosted>) -> laravel::Result<()>
         .collect();
 
     if mentioned.is_empty() {
+        tracing::debug!(message.id = message.id, ?handles, "Mentions matched no other member");
         return Ok(());
     }
 
     let notice = Mentioned::new(&author, &workspace, &channel, message)?;
-    notification::to(&mentioned).send(notice).await
+    notification::to(&mentioned).send(notice).await?;
+    tracing::info!(
+        message.id = message.id,
+        handles = handles.len(),
+        notified = mentioned.len(),
+        "Mention notifications sent"
+    );
+
+    Ok(())
 }

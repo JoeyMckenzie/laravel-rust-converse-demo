@@ -47,6 +47,8 @@ pub async fn store(
     })
     .await?;
 
+    tracing::info!(workspace.id = workspace.id, workspace.slug = %workspace.slug, "Workspace created");
+
     Ok(redirect!(show, &workspace))
 }
 
@@ -68,5 +70,8 @@ async fn available_slug(name: &str) -> laravel::Result<String> {
         return Ok(base);
     }
 
-    Ok(format!("{base}-{}", str::random(6).to_lowercase()))
+    let slug = format!("{base}-{}", str::random(6).to_lowercase());
+    tracing::debug!(taken = %base, %slug, "Workspace slug taken, adding a suffix");
+
+    Ok(slug)
 }

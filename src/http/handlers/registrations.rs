@@ -35,6 +35,8 @@ pub async fn store(
     })
     .await?;
 
+    tracing::info!(user.id = user.id, "User registered");
+
     auth.login(&user).await?;
 
     verification.send_link(&user).await?;

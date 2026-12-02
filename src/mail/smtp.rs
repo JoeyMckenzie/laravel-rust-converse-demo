@@ -38,10 +38,19 @@ impl Transport for SmtpTransport {
             .collect::<laravel::Result<Vec<_>>>()?;
         let envelope = Envelope::new(Some(envelope_address(email.from())?), recipients)?;
 
-        self.mailer
-            .send_raw(&envelope, &email.to_mime().await?)
+        let mime = email.to_mime().await?;
+        let response = self
+            .mailer
+            .send_raw(&envelope, &mime)
             .await
             .with_context(|| format!("the SMTP server refused email `{}`", email.id()))?;
+        tracing::debug!(
+            email.id = %email.id(),
+            recipients = envelope.to().len(),
+            bytes = mime.len(),
+            smtp.code = %response.code(),
+            "Email handed to the SMTP server"
+        );
 
         Ok(SentMessage::new(email.id()))
     }
