@@ -43,6 +43,11 @@ export default defineConfig({
         react(),
         wgslVitePlugin(),
     ]),
+    test: {
+        include: ['resources/js/**/*.test.{ts,tsx}', 'scripts/**/*.test.ts'],
+        environment: 'jsdom',
+        setupFiles: ['resources/js/test-setup.ts'],
+    },
     server: {
         host: 'localhost',
         // The app writes to storage/ and Cargo to target/: neither is a change to the frontend.

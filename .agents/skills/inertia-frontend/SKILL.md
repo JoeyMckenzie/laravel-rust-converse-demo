@@ -49,8 +49,15 @@ Define components as `const` arrow functions, such as `const AppLayout = ({ titl
 ```sh
 npm run types:check   # TypeScript typecheck (tsc --noEmit)
 npm run check         # Vite Plus lint/format check
+npm test              # Vitest unit tests (vp test); npm run test:watch to watch
 npm run build         # Production frontend build
 npm run build:ssr     # Production client + SSR build
 ```
 
 `npm run check` runs Oxfmt and Oxlint through Vite Plus, configured in the `fmt` and `lint` blocks of `vite.config.ts`; don't add separate `.oxlintrc`/`.oxfmtrc` files or ESLint/Prettier. Lint includes Oxlint's React rules (rules of hooks, exhaustive deps, `jsx-key`), and warnings fail the check, so fix hook dependencies instead of silencing them. `npm run check:fix` applies formatting and safe fixes.
+
+## Unit Tests
+
+Vite Plus bundles Vitest, so don't install `vitest` or add a `vitest.config.ts`: tests run through `vp test`, configured in the `test` block of `vite.config.ts`, and import from `vite-plus/test`. Put a test beside its code as `*.test.ts(x)` under `resources/js/` or `scripts/`. Tests run in jsdom with React Testing Library (`@testing-library/react`); `resources/js/test-setup.ts` unmounts between tests.
+
+Unit-test logic a browser run would miss: pure helpers, generators such as `scripts/generate-routes.ts`, and components that branch on their props or page data, such as `MessageAttachments` sizes or `FlashBanner` precedence. Query by role or text and assert what renders. Mock `usePage` with `vi.mock('@inertiajs/react')` rather than mounting an Inertia app. Leave full flows (forms that post, navigation, uploads) to the Playwright tests in `e2e/`, and don't test Astryx or Inertia themselves.
