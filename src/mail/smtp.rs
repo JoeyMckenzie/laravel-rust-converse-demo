@@ -1,3 +1,4 @@
+use laravel::ErrorContext;
 use laravel::mail::{Address, Email, SentMessage, Transport};
 use lettre::address::Envelope;
 use lettre::{AsyncSmtpTransport, AsyncTransport, Tokio1Executor};
@@ -37,7 +38,10 @@ impl Transport for SmtpTransport {
             .collect::<laravel::Result<Vec<_>>>()?;
         let envelope = Envelope::new(Some(envelope_address(email.from())?), recipients)?;
 
-        self.mailer.send_raw(&envelope, &email.to_mime().await?).await?;
+        self.mailer
+            .send_raw(&envelope, &email.to_mime().await?)
+            .await
+            .with_context(|| format!("the SMTP server refused email `{}`", email.id()))?;
 
         Ok(SentMessage::new(email.id()))
     }

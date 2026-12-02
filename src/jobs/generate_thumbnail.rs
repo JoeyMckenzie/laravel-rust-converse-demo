@@ -1,6 +1,7 @@
 use std::io::Cursor;
 
 use image::ImageFormat;
+use laravel::ErrorContext;
 use laravel::model::update;
 use laravel::queue::{Queueable, job};
 use laravel::{storage, task};
@@ -20,8 +21,13 @@ pub struct GenerateThumbnail {
 #[job(tries = 3)]
 impl GenerateThumbnail {
     pub async fn handle(mut self) -> laravel::Result<()> {
-        let original = storage::get_with_limit(&self.attachment.path, MAX_ORIGINAL_BYTES).await?;
-        let thumbnail = task::spawn_blocking(move || shrink(&original)).await??;
+        let id = self.attachment.id;
+        let original = storage::get_with_limit(&self.attachment.path, MAX_ORIGINAL_BYTES)
+            .await
+            .with_context(|| format!("attachment `{id}` can't be read for its thumbnail"))?;
+        let thumbnail = task::spawn_blocking(move || shrink(&original))
+            .await?
+            .with_context(|| format!("attachment `{id}` can't be decoded into a thumbnail"))?;
 
         let path = format!("thumbnails/{}.png", self.attachment.id);
         storage::put(&path, thumbnail).await?;

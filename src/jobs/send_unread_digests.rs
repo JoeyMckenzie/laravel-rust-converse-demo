@@ -21,15 +21,29 @@ impl SendUnreadDigests {
             .get()
             .await?;
 
+        // One member's failure shouldn't cost everyone after them their digest.
         for user in users {
-            let lines = unread_lines(&user).await?;
-            if !lines.is_empty() {
-                notification::to(&user).send(UnreadDigest { lines }).await?;
+            if let Err(error) = send_digest(&user).await {
+                laravel::report(error);
             }
         }
 
         Ok(())
     }
+}
+
+async fn send_digest(user: &User) -> laravel::Result<()> {
+    let lines = unread_lines(user)
+        .await
+        .with_context(|| format!("the unread digest for user `{}` can't be built", user.id))?;
+    if lines.is_empty() {
+        return Ok(());
+    }
+
+    notification::to(user)
+        .send(UnreadDigest { lines })
+        .await
+        .with_context(|| format!("the unread digest for user `{}` can't be sent", user.id))
 }
 
 async fn unread_lines(user: &User) -> laravel::Result<Vec<UnreadLine>> {
