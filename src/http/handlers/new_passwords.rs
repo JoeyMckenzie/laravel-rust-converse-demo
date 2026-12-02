@@ -1,12 +1,22 @@
 use laravel::auth::Passwords;
 use laravel::hash::Password;
-use laravel::inertia::{self, Page, props};
+use laravel::inertia::{self, Page};
 use laravel::prelude::*;
+use serde::Serialize;
+use typeshare::typeshare;
 
 use crate::http::handlers::sessions;
 use crate::models::User;
 
+#[typeshare]
+#[derive(Serialize)]
+pub struct ResetPasswordProps {
+    pub token: String,
+    pub email: String,
+}
+
 #[laravel::input]
+#[typeshare]
 #[validate(anyone)]
 pub struct ResetPassword {
     #[validate(required)]
@@ -15,6 +25,7 @@ pub struct ResetPassword {
     #[validate(required, email)]
     email: String,
     #[validate(required, password, confirmed)]
+    #[typeshare(serialized_as = "String")]
     password: Password,
 }
 
@@ -26,7 +37,7 @@ pub struct ResetLink {
 
 #[laravel::auth::page(reset_password)]
 pub async fn create(Params(token): Params<String>, Query(ResetLink { email }): Query<ResetLink>) -> Page {
-    inertia::render("auth/reset-password", props! { token, email })
+    inertia::render("auth/reset-password", ResetPasswordProps { token, email })
 }
 
 pub async fn store(passwords: Passwords<User>, Valid(form): Valid<ResetPassword>) -> laravel::Result<Redirect> {

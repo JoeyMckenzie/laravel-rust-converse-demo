@@ -4,13 +4,15 @@ import { useForm } from '@inertiajs/react';
 import { AuthForm, errorStatus } from '@/components/form';
 import { AuthLayout } from '@/layouts/auth-layout';
 
-interface Props {
-    token: string;
-    email: string;
-}
+import type { ResetPassword as ResetPasswordForm, ResetPasswordProps } from '@/types/generated';
 
-const ResetPassword = ({ token, email }: Props) => {
-    const form = useForm({ token, email, password: '', password_confirmation: '' });
+const ResetPassword = ({ token, email }: ResetPasswordProps) => {
+    const form = useForm<ResetPasswordForm & { password_confirmation: string }>({
+        token,
+        email,
+        password: '',
+        password_confirmation: '',
+    });
 
     return (
         <AuthLayout title="Set a new password" description="Choose a new password for your account.">

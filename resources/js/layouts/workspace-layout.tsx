@@ -14,13 +14,13 @@ import { useState, type FormEvent, type ReactNode, type SVGProps } from 'react';
 import { errorStatus } from '@/components/form';
 import { FlashBanner } from '@/components/flash-banner';
 import { UserFooter } from '@/components/user-footer';
-import type { Channel, UnreadCounts, Workspace } from '@/types/models';
+import type { ChannelSummary, Counts, NewChannel, WorkspaceSummary } from '@/types/generated';
 
 interface Props {
     title: string;
-    workspace: Workspace;
-    channels: Channel[];
-    unread: UnreadCounts;
+    workspace: WorkspaceSummary;
+    channels: ChannelSummary[];
+    unread: Counts;
     activeChannelId?: number;
     activeMembers?: boolean;
     /** Size the body to the viewport so a child such as ChatLayout scrolls itself. */
@@ -127,7 +127,7 @@ const WorkspaceLayout = (props: Props) => {
 };
 
 const NewChannelForm = ({ base, onCreated }: { base: string; onCreated: () => void }) => {
-    const form = useForm({ name: '', topic: '' });
+    const form = useForm<Required<NewChannel>>({ name: '', topic: '' });
 
     function submit(event: FormEvent) {
         event.preventDefault();

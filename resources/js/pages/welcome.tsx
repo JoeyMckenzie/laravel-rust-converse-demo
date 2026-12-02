@@ -9,9 +9,7 @@ import { useEffect, useRef, useState } from 'react';
 import laravel from '../../images/laravel.svg';
 import sky from '../../images/sky.webp';
 
-interface Props {
-    laravelVersion: string;
-}
+import type { WelcomeProps } from '@/types/generated';
 
 const docs = 'https://laravel.com/rust/docs';
 
@@ -57,7 +55,7 @@ const styles = stylex.create({
     },
 });
 
-const Welcome = ({ laravelVersion }: Props) => {
+const Welcome = ({ laravelVersion }: WelcomeProps) => {
     const { auth } = usePage().props;
 
     return (

@@ -8,9 +8,10 @@ import type { FormEvent } from 'react';
 
 import { errorStatus } from '@/components/form';
 import { AppLayout } from '@/layouts/app-layout';
+import type { NewWorkspace } from '@/types/generated';
 
 const Create = () => {
-    const form = useForm({ name: '' });
+    const form = useForm<NewWorkspace>({ name: '' });
 
     function submit(event: FormEvent) {
         event.preventDefault();

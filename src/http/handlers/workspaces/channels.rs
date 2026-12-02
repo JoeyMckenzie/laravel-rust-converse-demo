@@ -1,14 +1,30 @@
 pub mod messages;
 
-use laravel::inertia::{self, Page, props};
+use laravel::inertia::{self, Page};
 use laravel::model::create;
 use laravel::prelude::*;
 use laravel::validation::invalid;
+use serde::Serialize;
+use typeshare::typeshare;
 
+use crate::http::props::{ChannelSummary, MessageSummary, WorkspaceSummary};
 use crate::models::{Channel, User, Workspace, WorkspacePolicy};
 use crate::unread;
 
+#[typeshare]
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ChannelProps {
+    pub workspace: WorkspaceSummary,
+    pub channels: Vec<ChannelSummary>,
+    pub channel: ChannelSummary,
+    pub messages: Vec<MessageSummary>,
+    pub unread: unread::Counts,
+    pub can_add_members: bool,
+}
+
 #[laravel::input]
+#[typeshare]
 #[validate(authorize(WorkspacePolicy::view, route("workspace")))]
 pub struct NewChannel {
     #[transform(lowercase)]
@@ -37,7 +53,14 @@ pub async fn show(user: Authenticated<User>, workspace: Workspace, channel: Chan
 
     Ok(inertia::render(
         "channels/show",
-        props! { workspace, channels, channel, messages, unread, canAddMembers => can_add_members },
+        ChannelProps {
+            workspace: (&workspace).into(),
+            channels: channels.iter().map(ChannelSummary::from).collect(),
+            channel: (&channel).into(),
+            messages: messages.iter().map(MessageSummary::from).collect(),
+            unread,
+            can_add_members,
+        },
     ))
 }
 

@@ -11,15 +11,7 @@ import type { ReactNode } from 'react';
 import { MessageAttachments } from '@/components/message-attachments';
 import { MessageComposer } from '@/components/message-composer';
 import { WorkspaceLayout } from '@/layouts/workspace-layout';
-import type { Channel, Message, UnreadCounts, Workspace } from '@/types/models';
-
-interface Props {
-    workspace: Workspace;
-    channels: Channel[];
-    unread: UnreadCounts;
-    channel: Channel;
-    messages: Message[];
-}
+import type { ChannelProps } from '@/types/generated';
 
 const time = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -41,7 +33,7 @@ const SentAt = ({ at }: { at: string }) => {
     );
 };
 
-const Show = ({ workspace, channels, channel, messages, unread }: Props) => {
+const Show = ({ workspace, channels, channel, messages, unread }: ChannelProps) => {
     const me = usePage().props.auth.user?.id;
 
     return (

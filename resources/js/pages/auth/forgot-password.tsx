@@ -5,9 +5,10 @@ import { useForm } from '@inertiajs/react';
 
 import { AuthForm, errorStatus } from '@/components/form';
 import { AuthLayout } from '@/layouts/auth-layout';
+import type { ForgotPassword as ForgotPasswordForm } from '@/types/generated';
 
 const ForgotPassword = () => {
-    const form = useForm({ email: '' });
+    const form = useForm<ForgotPasswordForm>({ email: '' });
 
     return (
         <AuthLayout title="Forgot your password?" description="Enter your email and we'll send you a reset link.">

@@ -1,9 +1,17 @@
 use laravel::auth::{EmailVerification, MustVerifyEmail};
-use laravel::inertia::{self, props};
+use laravel::inertia;
 use laravel::prelude::*;
+use serde::Serialize;
+use typeshare::typeshare;
 
 use crate::http::handlers::dashboard;
 use crate::models::User;
+
+#[typeshare]
+#[derive(Serialize)]
+pub struct VerifyEmailProps {
+    pub email: String,
+}
 
 #[laravel::auth::page(verification_notice)]
 pub async fn show(user: Authenticated<User>) -> Response {
@@ -11,7 +19,13 @@ pub async fn show(user: Authenticated<User>) -> Response {
         return Redirect::intended(dashboard::show, ()).into_response();
     }
 
-    inertia::render("auth/verify-email", props! { email => &user.email }).into_response()
+    inertia::render(
+        "auth/verify-email",
+        VerifyEmailProps {
+            email: user.email.clone(),
+        },
+    )
+    .into_response()
 }
 
 pub async fn store(user: Authenticated<User>, verification: EmailVerification<User>) -> laravel::Result<Redirect> {

@@ -6,9 +6,10 @@ import { useForm } from '@inertiajs/react';
 
 import { AuthForm, errorStatus } from '@/components/form';
 import { AuthLayout } from '@/layouts/auth-layout';
+import type { Login as LoginForm } from '@/types/generated';
 
 const Login = () => {
-    const form = useForm({ email: '', password: '', remember: false });
+    const form = useForm<Required<LoginForm>>({ email: '', password: '', remember: false });
 
     return (
         <AuthLayout title="Log in" description="Welcome back. Log in to your workspaces.">

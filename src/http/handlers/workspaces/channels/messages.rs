@@ -2,6 +2,7 @@ use laravel::db;
 use laravel::http::UploadedFile;
 use laravel::model::create;
 use laravel::prelude::*;
+use typeshare::typeshare;
 
 use crate::events::MessagePosted;
 use crate::http::handlers::workspaces::channels;
@@ -9,12 +10,14 @@ use crate::jobs::GenerateThumbnail;
 use crate::models::{Channel, Message, User, Workspace, WorkspacePolicy};
 
 #[laravel::input]
+#[typeshare]
 #[validate(authorize(WorkspacePolicy::view, route("workspace")))]
 pub struct NewMessage {
     #[validate(required_without(files), max_length(4000))]
     body: Option<String>,
     #[serde(default)]
     #[validate(max_items(5), file, max_kilobytes(10_240))]
+    #[typeshare(serialized_as = "Vec<File>")]
     files: Vec<UploadedFile>,
 }
 

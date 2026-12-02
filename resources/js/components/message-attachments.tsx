@@ -5,7 +5,7 @@ import { VStack } from '@astryxdesign/core/VStack';
 import { colorVars, radiusVars } from '@astryxdesign/core/theme/tokens.stylex';
 import * as stylex from '@stylexjs/stylex';
 
-import type { Attachment } from '@/types/models';
+import type { AttachmentSummary } from '@/types/generated';
 
 const styles = stylex.create({
     thumbnail: {
@@ -26,7 +26,7 @@ function readableSize(bytes: number) {
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-const MessageAttachments = ({ attachments }: { attachments: Attachment[] }) => {
+const MessageAttachments = ({ attachments }: { attachments: AttachmentSummary[] }) => {
     const images = attachments.filter((attachment) => attachment.content_type?.startsWith('image/'));
     const files = attachments.filter((attachment) => !images.includes(attachment));
 

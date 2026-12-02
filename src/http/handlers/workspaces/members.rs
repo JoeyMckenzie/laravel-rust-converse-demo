@@ -1,12 +1,27 @@
-use laravel::inertia::{self, Page, props};
+use laravel::inertia::{self, Page};
 use laravel::model::joined;
 use laravel::prelude::*;
 use laravel::validation::invalid;
+use serde::Serialize;
+use typeshare::typeshare;
 
+use crate::http::props::{ChannelSummary, MemberSummary, WorkspaceSummary};
 use crate::models::{Channel, Membership, Role, User, Workspace, WorkspacePolicy};
 use crate::unread;
 
+#[typeshare]
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MembersProps {
+    pub workspace: WorkspaceSummary,
+    pub members: Vec<MemberSummary>,
+    pub channels: Vec<ChannelSummary>,
+    pub unread: unread::Counts,
+    pub can_add_members: bool,
+}
+
 #[laravel::input]
+#[typeshare]
 #[validate(authorize(WorkspacePolicy::add_member, route("workspace")))]
 pub struct NewMember {
     #[transform(lowercase)]
@@ -24,7 +39,13 @@ pub async fn index(user: Authenticated<User>, mut workspace: Workspace) -> larav
 
     Ok(inertia::render(
         "members/index",
-        props! { workspace, channels, unread, canAddMembers => can_add_members },
+        MembersProps {
+            workspace: (&workspace).into(),
+            members: workspace.members.iter().map(MemberSummary::from).collect(),
+            channels: channels.iter().map(ChannelSummary::from).collect(),
+            unread,
+            can_add_members,
+        },
     ))
 }
 

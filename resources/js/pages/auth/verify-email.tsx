@@ -5,11 +5,9 @@ import { router, useForm } from '@inertiajs/react';
 
 import { AuthLayout } from '@/layouts/auth-layout';
 
-interface Props {
-    email: string;
-}
+import type { VerifyEmailProps } from '@/types/generated';
 
-const VerifyEmail = ({ email }: Props) => {
+const VerifyEmail = ({ email }: VerifyEmailProps) => {
     const form = useForm({});
 
     return (

@@ -13,20 +13,13 @@ import type { FormEvent } from 'react';
 
 import { errorStatus } from '@/components/form';
 import { WorkspaceLayout } from '@/layouts/workspace-layout';
-import type { Channel, Member, UnreadCounts, Workspace } from '@/types/models';
+import { Role, type MembersProps, type NewMember } from '@/types/generated';
 
 const styles = stylex.create({
     noShrink: { flexShrink: 0 },
 });
 
-interface Props {
-    workspace: Workspace & { members: Member[] };
-    channels: Channel[];
-    unread: UnreadCounts;
-    canAddMembers: boolean;
-}
-
-const Index = ({ workspace, channels, canAddMembers, unread }: Props) => {
+const Index = ({ workspace, members, channels, canAddMembers, unread }: MembersProps) => {
     return (
         <WorkspaceLayout
             title="Members"
@@ -40,13 +33,13 @@ const Index = ({ workspace, channels, canAddMembers, unread }: Props) => {
                 {canAddMembers && <AddMemberForm slug={workspace.slug} />}
                 <Card padding={0}>
                     <List>
-                        {workspace.members.map((member) => (
+                        {members.map((member) => (
                             <ListItem
                                 key={member.id}
                                 label={member.name}
                                 description={member.email}
                                 startContent={<Avatar name={member.name} size="sm" tooltip={false} />}
-                                endContent={<Badge label={member.join.role === 'owner' ? 'Owner' : 'Member'} />}
+                                endContent={<Badge label={member.role === Role.Owner ? 'Owner' : 'Member'} />}
                             />
                         ))}
                     </List>
@@ -57,7 +50,7 @@ const Index = ({ workspace, channels, canAddMembers, unread }: Props) => {
 };
 
 const AddMemberForm = ({ slug }: { slug: string }) => {
-    const form = useForm({ email: '' });
+    const form = useForm<NewMember>({ email: '' });
 
     function submit(event: FormEvent) {
         event.preventDefault();

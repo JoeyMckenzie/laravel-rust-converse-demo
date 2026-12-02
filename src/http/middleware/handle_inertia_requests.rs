@@ -1,7 +1,9 @@
 use laravel::inertia::{self, Props, props};
 use laravel::prelude::*;
 use serde::Serialize;
+use typeshare::typeshare;
 
+use crate::http::props::Id;
 use crate::models::User;
 
 pub struct HandleInertiaRequests;
@@ -26,17 +28,20 @@ impl inertia::Middleware for HandleInertiaRequests {
     }
 }
 
+#[typeshare]
 #[derive(Serialize)]
-struct SharedAuth<'a> {
-    user: Option<SharedUser<'a>>,
+pub struct SharedAuth<'a> {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub user: Option<SharedUser<'a>>,
 }
 
+#[typeshare]
 #[derive(Serialize)]
-struct SharedUser<'a> {
-    id: i64,
-    name: &'a str,
-    email: &'a str,
-    verified: bool,
+pub struct SharedUser<'a> {
+    pub id: Id,
+    pub name: &'a str,
+    pub email: &'a str,
+    pub verified: bool,
 }
 
 impl<'a> From<&'a User> for SharedUser<'a> {

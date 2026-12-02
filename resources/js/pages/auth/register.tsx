@@ -5,9 +5,15 @@ import { useForm } from '@inertiajs/react';
 
 import { AuthForm, errorStatus } from '@/components/form';
 import { AuthLayout } from '@/layouts/auth-layout';
+import type { SignUp } from '@/types/generated';
 
 const Register = () => {
-    const form = useForm({ name: '', email: '', password: '', password_confirmation: '' });
+    const form = useForm<SignUp & { password_confirmation: string }>({
+        name: '',
+        email: '',
+        password: '',
+        password_confirmation: '',
+    });
 
     return (
         <AuthLayout title="Create an account" description="Start a workspace and invite your team.">

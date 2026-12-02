@@ -4,13 +4,9 @@ import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { List, ListItem } from '@astryxdesign/core/List';
 
 import { AppLayout } from '@/layouts/app-layout';
-import type { Workspace } from '@/types/models';
+import type { DashboardProps } from '@/types/generated';
 
-interface Props {
-    workspaces: (Workspace & { members_count: number; channels_count: number })[];
-}
-
-const Dashboard = ({ workspaces }: Props) => {
+const Dashboard = ({ workspaces }: DashboardProps) => {
     const create = <Button variant="primary" label="Create a workspace" href="/workspaces/create" />;
 
     if (workspaces.length === 0) {
