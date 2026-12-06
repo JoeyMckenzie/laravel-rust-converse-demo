@@ -44,6 +44,14 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 
 Track work in Backlog.md: tasks live in `.backlog/` with `CV-` IDs, grouped into milestones. Before starting, read `backlog://workflow/overview` from the `backlog` MCP server in `.mcp.json` (or run `backlog instructions overview`), find or create the task, and keep its status, plan, and acceptance criteria current. Edit tasks through the MCP server or the `backlog` CLI, not by hand. The `backlog` service serves the board in a portal.
 
+## Beads (trial)
+
+Beads (`bd`) is being trialed alongside Backlog.md. Its issues use `converse-` IDs, and each imported issue names its Backlog task ID in its description.
+
+- Run `bd prime` at the start of a session for the current workflow context.
+- Find unblocked work with `bd ready` and read an issue with `bd show <id>`.
+- Claim an issue with `bd update <id> --claim` before working on it, and finish it with `bd close <id>`.
+
 ## Skills
 
 Load the relevant skill under `.agents/skills/` when working on these areas:

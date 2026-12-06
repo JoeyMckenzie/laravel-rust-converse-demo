@@ -41,3 +41,10 @@ services:
         portal:
             url: /
             title: Backlog
+    beads-ui:
+        # Beads UI (mantoni/beads-ui) for the trial bd tracker in .beads/. `bdui start` detaches, so run its server
+        # in the foreground; it reads PORT and stays on 127.0.0.1 behind the portal's sign-in.
+        command: node "$(npm root -g)/beads-ui/server/index.js"
+        portal:
+            url: /
+            title: Beads UI
