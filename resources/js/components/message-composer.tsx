@@ -37,6 +37,16 @@ const MessageComposer = ({ action, channelName, onType, activity }: Props) => {
             onStart: () => setProcessing(true),
             onFinish: () => setProcessing(false),
             onError: setErrors,
+            onHttpException: (response) => {
+                if (response.status !== 429) return;
+
+                const seconds = Number(response.headers['retry-after']) || 1;
+                const unit = seconds === 1 ? 'second' : 'seconds';
+                setErrors({ body: `You're sending too fast. Try again in ${seconds} ${unit}.` });
+
+                // Keep the channel on screen instead of swapping in the error page.
+                return false;
+            },
             onSuccess: () => {
                 setBody('');
                 setFiles([]);

@@ -84,6 +84,53 @@ async fn a_message_needs_text_or_a_file_and_outsiders_cannot_post(app: Applicati
 }
 
 #[laravel::test]
+async fn posting_and_uploading_are_throttled_per_user(app: Application) -> laravel::Result<()> {
+    storage::fake("local")?;
+    let _queue = queue::fake();
+    let (user, workspace, channel) = member_channel().await?;
+    let url = messages_url(&workspace, &channel);
+    let upload = || Upload::from_data(b"notes".to_vec(), "notes.txt");
+
+    for _ in 0..10 {
+        app.post(&url)
+            .acting_as(&user)
+            .attach("files[]", upload())
+            .await
+            .assert_redirect();
+    }
+    app.post(&url)
+        .acting_as(&user)
+        .attach("files[]", upload())
+        .await
+        .assert_status(429)
+        .assert_header("retry-after", "6");
+
+    // The refused upload still counted as a post, so 19 more reach the limit of 30.
+    for _ in 0..19 {
+        app.post(&url)
+            .acting_as(&user)
+            .form([("body", "still chatting")])
+            .await
+            .assert_redirect();
+    }
+    app.post(&url)
+        .acting_as(&user)
+        .form([("body", "one too many")])
+        .await
+        .assert_status(429);
+    assert_eq!(channel.messages().count().await?, 29);
+
+    let teammate = member_of(&workspace).await?;
+    app.post(&url)
+        .acting_as(&teammate)
+        .attach("files[]", upload())
+        .await
+        .assert_redirect();
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn the_thumbnail_job_shrinks_the_image_onto_the_disk(app: Application) -> laravel::Result<()> {
     let disk = storage::fake("local")?;
     let mut original = std::io::Cursor::new(Vec::new());

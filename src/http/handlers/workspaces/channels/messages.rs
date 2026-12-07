@@ -4,6 +4,7 @@ use laravel::http::UploadedFile;
 use laravel::model::{create, update};
 use laravel::pagination::CursorPaginator;
 use laravel::prelude::*;
+use laravel::rate_limit::{self, Limit};
 use laravel::{broadcast, db, inertia, storage};
 
 use crate::events::{MessageCreated, MessageDeleted, MessagePosted, MessageUpdated};
@@ -35,6 +36,11 @@ pub async fn store(
     channel: Channel,
     Valid(form): Valid<NewMessage>,
 ) -> laravel::Result<Redirect> {
+    // Uploads cost storage, so they get a tighter limit than posting; only this handler knows a post carries files.
+    if !form.files.is_empty() {
+        rate_limit::attempt(&format!("uploads:{}", user.id), Limit::per_minute(10)).await??;
+    }
+
     let mut uploads = Vec::with_capacity(form.files.len());
     for file in &form.files {
         let path = file.store(format!("attachments/{}", channel.id)).await?;
