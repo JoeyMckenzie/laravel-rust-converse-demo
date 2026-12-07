@@ -4,8 +4,8 @@ use laravel::prelude::*;
 use laravel::routing::{Action, resource};
 
 use crate::http::handlers::{
-    attachments, dashboard, email_verification, invitations, new_passwords, password_reset_links, registrations,
-    sessions, verification_links, welcome, workspaces,
+    attachments, dashboard, email_verification, invitations, new_passwords, notification_settings,
+    password_reset_links, registrations, sessions, verification_links, welcome, workspaces,
 };
 
 pub fn routes(route: &mut Router) {
@@ -50,6 +50,7 @@ pub fn routes(route: &mut Router) {
 
         route.middleware(RequireVerifiedEmail).group(|route| {
             route.get("/dashboard", dashboard::show);
+            resource!(notification_settings::{show, update}).single();
 
             resource!(workspaces::{create, store, show});
             resource!(workspaces::channels::{store, show}).scope_bindings();

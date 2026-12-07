@@ -46,6 +46,11 @@ const newPasswords = {
     store: (): UrlMethodPair => ({ url: `/reset-password`, method: 'post' }),
 };
 
+const notificationSettings = {
+    show: (): UrlMethodPair => ({ url: `/notification-settings`, method: 'get' }),
+    update: (): UrlMethodPair => ({ url: `/notification-settings`, method: 'put' }),
+};
+
 const passwordResetLinks = {
     create: (): UrlMethodPair => ({ url: `/forgot-password`, method: 'get' }),
     store: (): UrlMethodPair => ({ url: `/forgot-password`, method: 'post' }),
@@ -172,6 +177,7 @@ export {
     emailVerification,
     invitations,
     newPasswords,
+    notificationSettings,
     passwordResetLinks,
     registrations,
     sessions,

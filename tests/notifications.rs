@@ -1,7 +1,7 @@
 use app::jobs::SendUnreadDigests;
 use app::models::{Channel, Membership, Message, Role, User, Workspace};
 use app::notifications::{Mentioned, UnreadDigest};
-use laravel::model::{create, joined};
+use laravel::model::{create, joined, update};
 use laravel::notification;
 use laravel::testing::prelude::*;
 
@@ -163,6 +163,91 @@ async fn the_digest_lists_unread_channels_for_members_who_have_some(app: Applica
                 == [("general", 2), ("random", 1)]
     });
     notifications.assert_not_sent_to::<UnreadDigest>(&owner);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn members_choose_whether_mentions_and_the_digest_email_them(app: Application) -> laravel::Result<()> {
+    let mut user = User::factory().create().await?;
+
+    app.get("/notification-settings")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .component("notification-settings/show")
+        .equals("mentionEmails", true)
+        .equals("digestEmails", true);
+
+    app.put("/notification-settings")
+        .acting_as(&user)
+        .json(json!({ "mention_emails": false }))
+        .await
+        .assert_invalid(&["digest_emails"]);
+
+    app.put("/notification-settings")
+        .acting_as(&user)
+        .json(json!({ "mention_emails": false, "digest_emails": true }))
+        .await
+        .assert_redirect();
+
+    user.refresh().await?;
+    assert!(!user.mention_emails);
+    assert!(user.digest_emails);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn mentions_skip_members_who_turned_mention_emails_off(app: Application) -> laravel::Result<()> {
+    let Team {
+        owner,
+        teammate,
+        workspace,
+        general,
+        ..
+    } = team().await?;
+    let quiet = create!(User::factory() { email: "quinn@example.com", mention_emails: false }).await?;
+    workspace
+        .members()
+        .attach((&quiet, joined!(Membership { role: Role::Member })))
+        .await?;
+    let notifications = notification::fake();
+
+    app.post(format!("{}/messages", channel_url(&workspace, &general)))
+        .acting_as(&owner)
+        .form([("body", "@sam and @quinn, take a look")])
+        .await
+        .assert_redirect();
+
+    notifications.assert_sent_to::<Mentioned>(&teammate);
+    notifications.assert_not_sent_to::<Mentioned>(&quiet);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_digest_skips_members_who_turned_it_off(app: Application) -> laravel::Result<()> {
+    let Team {
+        owner,
+        mut teammate,
+        workspace,
+        general,
+        ..
+    } = team().await?;
+    let reader = User::factory().create().await?;
+    workspace
+        .members()
+        .attach((&reader, joined!(Membership { role: Role::Member })))
+        .await?;
+    update!(teammate { digest_emails: false }).await?;
+    create!(Message::factory() { channel: &general, user: &owner }).await?;
+    let notifications = notification::fake();
+
+    app.job(SendUnreadDigests).await.assert_succeeded();
+
+    notifications.assert_sent_to::<UnreadDigest>(&reader);
+    notifications.assert_not_sent_to::<UnreadDigest>(&teammate);
 
     Ok(())
 }

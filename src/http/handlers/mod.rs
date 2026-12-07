@@ -4,6 +4,7 @@ pub mod e2e;
 pub mod email_verification;
 pub mod invitations;
 pub mod new_passwords;
+pub mod notification_settings;
 pub mod password_reset_links;
 pub mod registrations;
 pub mod sessions;

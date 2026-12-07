@@ -18,6 +18,12 @@ pub struct User {
     pub password: PasswordHash,
     #[serde(skip)]
     pub remember_token: Option<RememberToken>,
+    #[default]
+    #[serde(skip)]
+    pub mention_emails: bool,
+    #[default]
+    #[serde(skip)]
+    pub digest_emails: bool,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 
