@@ -17,6 +17,8 @@ Laravel for Rust is a full-stack web framework built for ambitious applications.
 
 Laravel is accessible, powerful, and provides tools required for large, robust applications.
 
+Tasks for this repo can be dispatched automatically from Gas City beads.
+
 ## Learning Laravel
 
 Laravel for Rust has extensive and thorough [documentation](https://laravel.com/rust/docs), making it a breeze to get started with the framework. If you're new to Laravel for Rust, start with the [installation guide](https://laravel.com/rust/docs/installation).
