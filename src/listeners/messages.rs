@@ -37,11 +37,15 @@ pub async fn notify_mentions(event: Event<MessagePosted>) -> laravel::Result<()>
         .get()
         .await?
         .into_iter()
-        .filter(|member| member.id != author.id && handles.contains(&member.handle()))
+        .filter(|member| member.id != author.id && member.mention_emails && handles.contains(&member.handle()))
         .collect();
 
     if mentioned.is_empty() {
-        tracing::debug!(message.id = message.id, ?handles, "Mentions matched no other member");
+        tracing::debug!(
+            message.id = message.id,
+            ?handles,
+            "Mentions matched no other member who wants emails"
+        );
         return Ok(());
     }
 

@@ -8,7 +8,7 @@ use crate::models::{Channel, User, Workspace};
 use crate::notifications::UnreadDigest;
 use crate::unread;
 
-/// Emails every verified member a summary of the channels with messages they haven't read.
+/// Emails every verified member who wants the digest a summary of the channels with messages they haven't read.
 #[derive(Queueable)]
 pub struct SendUnreadDigests;
 
@@ -16,7 +16,7 @@ pub struct SendUnreadDigests;
 impl SendUnreadDigests {
     pub async fn handle(self) -> laravel::Result<()> {
         let users = User::query()
-            .filter(User::email_verified_at.is_not_null())
+            .filter(User::email_verified_at.is_not_null() & User::digest_emails.eq(true))
             .order_by(User::id)
             .get()
             .await?;
